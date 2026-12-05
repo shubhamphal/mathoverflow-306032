@@ -1,0 +1,18 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow306032.howe_dualPair_polynomial_integrability",
+    "Mathoverflow306032.factorized_constant_integrability",
+    "Mathoverflow306032.howe_dualPair_exact_flow",
+    "Mathoverflow306032.twoByTwo_constant_rigidity_and_trichotomy",
+    "Mathoverflow306032.exists_smooth_nonintegrable_symplectic",
+    "Mathoverflow306032.mathoverflow_306032"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

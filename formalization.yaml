@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Determinant as a Hamiltonian: Dual-Pair Integrability, Constant Rigidity, and Global Symplectic Non-Integrability (MathOverflow 306032)"
+  description: >-
+    Complete, self-contained Lean 4 affirmative resolution of MathOverflow
+    question 306032 (Ali Taghavi, July 14, 2018; edited January 5, 2023) on
+    the determinant function H = det on real even-dimensional matrix spaces
+    M_{2n}(R) for all n >= 1, accompanied by paper/mathoverflow_306032.tex.
+    Proves (1) that for every n >= 1, every invertible symmetric B, and every
+    invertible skew-symmetric Omega in M_{2n}(R), the globally exact constant
+    symplectic structure omega_{B, Omega}(U, V) = tr(B U Omega V^T) (in
+    particular omega_1 = omega_{I_{2n}, J_{2n}}) renders det both polynomially
+    and smoothly Liouville completely integrable via 2 n^2 explicit commuting
+    polynomial integrals constructed from pseudo-orthogonal Gelfand-Cetlin and
+    symplectic Mishchenko-Fomenko dual-pair moment maps, with global closed-form
+    canonical and indefinite Hamiltonian trajectories; (2) that on M_2(R) every
+    constant symplectic structure renders det polynomially completely integrable
+    via a homogeneous quadratic integral and obeys a strict Williamson spectral
+    trichotomy (elliptic-elliptic, hyperbolic-hyperbolic, or focus-focus, each
+    realized, with elliptic-hyperbolic universally excluded); and (3) that for
+    every n >= 1 there exists a global smooth exact symplectic structure omega_2
+    on M_{2n}(R) (agreeing with omega_1 outside a compact subset of GL_2^+(R)
+    for n = 1) whose commuting C^1 integrals have differential rank at most
+    2 n^2 - 1 throughout a nonempty open subset of GL_{2n}^+(R), built via
+    generating-function Anosov-Katok fast approximation, a global branch-free
+    Darboux chart on GL_2^+(R), and a global rescaled Schur-complement lift.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.SG", "math.DS", "math.DG"]
+  msc2020: ["37J35", "37J30", "15A15", "53D05", "70H06"]
+
+sources:
+  - title: "Determinant as a Hamiltonian"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_306032.tex"
+    relationship: "other"
+    note: "Complete affirmative resolution of MathOverflow question 306032 for all n >= 1 establishing unified all-signature factorized constant dual-pair polynomial complete integrability of det on M_{2n}(R), closed-form canonical and indefinite Hamiltonian flows, four-dimensional constant-symplectic rigidity and Williamson spectral trichotomy, and global smooth exact symplectic structures with open C^1 rank collapse (compactly supported in GL_2^+(R) for n = 1), accompanied by paper/mathoverflow_306032.tex and paper/mathoverflow_306032.pdf."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Determinant as a Hamiltonian"
+    contributors:
+      - name: "Ali Taghavi"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/306032"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/306032"
+    relationship: "background"
+    note: "Original MathOverflow question 306032 posed by Ali Taghavi on July 14, 2018 (edited January 5, 2023), asking whether M_{2n}(R) admits two smooth symplectic structures omega_1 and omega_2 such that det is Liouville completely integrable with respect to omega_1 and is not Liouville completely integrable with respect to omega_2."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+environment:
+  language: "lean4"
+  language_version: "leanprover/lean4:v4.35.0-rc2"
+  build_command: "lake build"
+  dependencies:
+    - name: "mathlib"
+      url: "https://github.com/leanprover-community/mathlib4"
+      version: "v4.35.0-rc2"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system discovering and formalizing the unified all-signature O(p, q) x Sp(2n, R) polynomial integrable system with tridiagonal and star-perturbed Vandermonde Jacobian witnesses, Sylvester and Darboux congruence transport, closed-form determinant trajectories, M_2(R) constant-symplectic quadratic rigidity and Williamson trichotomy, generating-function Anosov-Katok fast-approximation planar Hamiltonian, branch-free GL_2^+(R) Darboux embedding, and global rescaled Schur-complement lift in Mathoverflow306032.lean, and executing independent referee and comparator verification and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 4 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 306032 (Ali Taghavi, 2018); formalized in a single 7,382-line module over 27 selective non-deprecated Mathlib imports without sorry, custom axioms, computational reflection, or heartbeat overrides."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered and formalized the proof in Mathoverflow306032.lean and authored paper/mathoverflow_306032.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and official comparator (with nanoda enabled) against a 272-line pure-Mathlib Challenge.lean across all six exported theorems (zero sorry, zero custom axioms, zero computational reflection, zero heartbeat overrides, strictly standard kernel axioms propext, Classical.choice, Quot.sound), verbatim statement-fidelity and non-vacuity audit against MathOverflow question 306032, independent exact rational verification of all tables, Pfaffian/generator matrices, Darboux pullbacks, and Poisson brackets, and programmatic declaration and line-number alignment check against paper/mathoverflow_306032.tex."
+
+alignment:
+  namespace: "Mathoverflow306032"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_306032.tex); canonical Howe dual-pair polynomial and smooth complete integrability"
+      lean: "Mathoverflow306032.howe_dualPair_polynomial_integrability"
+      module: "Mathoverflow306032"
+      status: "proved"
+      note: "Proves for every n >= 1 that canonicalSympForm n is a smooth, exact, constant symplectic structure on M_{2n}(R) under which Matrix.det is both polynomially and smoothly Liouville completely integrable."
+    - source: "Theorem 1.2 (paper/mathoverflow_306032.tex); all-signature factorized constant polynomial and smooth complete integrability"
+      lean: "Mathoverflow306032.factorized_constant_integrability"
+      module: "Mathoverflow306032"
+      status: "proved"
+      note: "Proves for every n >= 1, every invertible symmetric B, and every invertible skew-symmetric Omega in M_{2n}(R) that factorizedTwoForm n B Omega is a smooth, exact, constant symplectic structure rendering Matrix.det polynomially and smoothly completely integrable."
+    - source: "Theorem 1.3 (paper/mathoverflow_306032.tex); closed-form global canonical and indefinite Hamiltonian flows of det"
+      lean: "Mathoverflow306032.howe_dualPair_exact_flow"
+      module: "Mathoverflow306032"
+      status: "proved"
+      note: "Proves exact global exponential Hamiltonian trajectories and Gram/symplectic conservation on GL_{2n}(R), minimal-period 2*pi circular motion on M_2(R) under omega_1, and unbounded hyperbolic motion on M_2(R) under omega_{diag(1, -1), J_2}."
+    - source: "Theorem 1.4 (paper/mathoverflow_306032.tex); constant-symplectic rigidity and strict Williamson spectral trichotomy on M_2(R)"
+      lean: "Mathoverflow306032.twoByTwo_constant_rigidity_and_trichotomy"
+      module: "Mathoverflow306032"
+      status: "proved"
+      note: "Proves that every constant symplectic structure on M_2(R) has nonzero Pfaffian, unique linear det-generator L with biquadratic characteristic polynomial and mutually exclusive elliptic-elliptic/hyperbolic-hyperbolic/focus-focus trichotomy (all three realized, elliptic-hyperbolic impossible), and homogeneous quadratic polynomial complete integrability."
+    - source: "Theorem 1.5 (paper/mathoverflow_306032.tex); global smooth exact non-integrable symplectic structure and open C^1 rank collapse"
+      lean: "Mathoverflow306032.exists_smooth_nonintegrable_symplectic"
+      module: "Mathoverflow306032"
+      status: "proved"
+      note: "Proves for every n >= 1 existence of a global smooth exact symplectic structure omega_2 on M_{2n}(R) (equal to omega_1 outside a compact subset of GL_2^+(R) when n = 1) with open nonempty V <= U <= GL_{2n}^+(R) forcing C^1 commuting differential rank <= 2 n^2 - 1 on V and refuting both C^1 and smooth complete integrability."
+    - source: "Theorem 1.6 (paper/mathoverflow_306032.tex); complete affirmative resolution of MathOverflow question 306032 (Ali Taghavi, 2018)"
+      lean: "Mathoverflow306032.mathoverflow_306032"
+      module: "Mathoverflow306032"
+      status: "proved"
+      note: "Proves for every n >= 1 existence of two smooth symplectic structures omega_1, omega_2 on M_{2n}(R) such that Matrix.det is Liouville completely integrable with respect to omega_1 and is not Liouville completely integrable with respect to omega_2."

@@ -1,0 +1,636 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,hypertexnames=false,
+  pdftitle={Determinant as a Hamiltonian},
+  pdfauthor={Shubham Milind Phal and Gemini (Google DeepMind)}]{hyperref}
+
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SO}{\mathrm{O}}
+\newcommand{\Sp}{\mathrm{Sp}}
+\newcommand{\fso}{\mathfrak{so}}
+\newcommand{\fsp}{\mathfrak{sp}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\adj}{\mathrm{adj}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\Pf}{\mathrm{Pf}}
+\newcommand{\rk}{\mathrm{rk}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\spn}{\mathrm{span}}
+\newcommand{\End}{\mathrm{End}}
+\newcommand{\Bil}{\mathrm{Bil}}
+\newcommand{\pr}{\mathrm{pr}}
+\newcommand{\tp}{\mathsf{T}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\leandecl}[1]{\texttt{\detokenize{#1}}}
+
+\title{Determinant as a Hamiltonian}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 37J35, 37J30; Secondary 15A15, 53D05, 70H06}
+\keywords{Determinant, Liouville complete integrability, symplectic structures, Howe dual pairs, Gelfand--Cetlin and Mishchenko--Fomenko systems, Williamson normal form, Anosov--Katok method, formal verification, Lean 4}
+
+\begin{document}
+
+\begin{abstract}
+We resolve an open problem of Ali Taghavi on the determinant as a Hamiltonian on real even-dimensional matrix spaces $M_{2n}(\R)$. For every integer $n \ge 1$, we prove that $M_{2n}(\R)$ admits both a smooth symplectic structure $\omega_1$ under which $H = \det$ is Liouville completely integrable and a smooth symplectic structure $\omega_2$ under which $H = \det$ is not Liouville completely integrable. On the integrable side, for every invertible symmetric matrix $B \in M_{2n}(\R)$ and every invertible skew-symmetric matrix $\Omega \in M_{2n}(\R)$, the exact constant symplectic form $\omega_{B,\Omega}(U, V) = \tr(B U \Omega V^{\tp})$ renders $\det$ polynomially completely integrable via $2n^2$ explicit commuting polynomial integrals built from pseudo-orthogonal and symplectic dual-pair moment maps; we also derive closed-form trajectories of the canonical and indefinite flows, and prove that on $M_2(\R)$ every constant symplectic structure renders $\det$ polynomially completely integrable while exhibiting a strict Williamson spectral trichotomy that excludes the elliptic-hyperbolic regime. On the non-integrable side, for every $n \ge 1$ we construct a global smooth exact symplectic structure $\omega_2$ on $M_{2n}(\R)$ (agreeing with $\omega_1$ outside a compact subset of $\GL_2^+(\R)$ when $n = 1$) whose commuting $C^1$ integrals have differential rank at most $2n^2 - 1$ throughout a nonempty open subset of $\GL_{2n}^+(\R)$, combining a generating-function fast-approximation planar Hamiltonian with topologically transitive annular return map, a global branch-free Darboux chart on $\GL_2^+(\R)$, and a global rescaled Schur-complement diffeomorphism. Every definition and theorem is formally verified in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem and background}\label{subsec:background}
+
+On July 14, 2018, Ali Taghavi~\cite{Tag18} posed the following problem on MathOverflow (\emph{Determinant as a Hamiltonian}): for the space $M_{2n}(\R)$ of real $2n \times 2n$ matrices, which is a real vector space of even dimension $4n^2$ and hence a symplectic manifold, consider the determinant $H = \det : M_{2n}(\R) \to \R$ as a Hamiltonian function, and determine whether there exist two smooth symplectic structures $\omega_1, \omega_2$ on $M_{2n}(\R)$ such that $(M_{2n}(\R), \omega_1, \det)$ is a completely integrable Hamiltonian system, whereas $(M_{2n}(\R), \omega_2, \det)$ is not completely integrable.
+
+In the comment discussion on~\cite{Tag18}, Konstantinos Kanakoglou observed that the question concerns a global dichotomy on $M_{2n}(\R)$ rather than a local Darboux normal form near a single regular point, emphasizing the obstruction to extending commuting first integrals globally across $M_{2n}(\R)$. Ali Taghavi also highlighted in the comments on~\cite{Tag18} constant indefinite factorized symplectic structures (in particular on $M_2(\R)$ with an indefinite row pairing) and the dynamical contrast between compact periodic motion and unbounded hyperbolic motion of the determinant flow.
+
+Let $n \ge 1$. A smooth symplectic structure on $M_{2n}(\R)$ is a $C^{\infty}$ differential $2$-form $\omega : M_{2n}(\R) \to \Bil_{\R}(M_{2n}(\R), M_{2n}(\R))$ that is alternating ($\omega_X(U, U) = 0$), pointwise nondegenerate ($\omega_X(U, V) = 0$ for all $V$ implies $U = 0$), and closed ($d\omega = 0$, given on constant vector fields by the cyclic derivative identity $D(\omega(\cdot)(V, W))_X(U) + D(\omega(\cdot)(W, U))_X(V) + D(\omega(\cdot)(U, V))_X(W) = 0$). Since $\dim_{\R} M_{2n}(\R) = 4n^2$, half the phase-space dimension equals $2n^2$. Following Arnold~\cite{Arn89}, a Hamiltonian $H \in C^{\infty}(M_{2n}(\R))$ is \emph{Liouville completely integrable} with respect to $\omega$ if there exist $2n^2$ smooth functions $f_1, \ldots, f_{2n^2} \in C^{\infty}(M_{2n}(\R))$, with $f_{i_0} = H$ for some index $i_0$, such that $\{f_i, f_j\}_{\omega} = 0$ identically on $M_{2n}(\R)$ for all $i, j$ and the differentials $df_1(X), \ldots, df_{2n^2}(X)$ are $\R$-linearly independent on a dense (hence open dense) subset of $M_{2n}(\R)$. When every $f_i$ can in addition be taken to be a polynomial in the $4n^2$ matrix entries, we call $(M_{2n}(\R), \omega, H)$ \emph{polynomially completely integrable}; when smoothness is relaxed from $C^{\infty}$ to $C^1$ (with $\{H, f_i\}_{\omega} = \{f_i, f_j\}_{\omega} = 0$ and dense linear independence), we call $(M_{2n}(\R), \omega, H)$ \emph{$C^1$ completely integrable}.
+
+The determinant is homogeneous of degree $2n \ge 2$, and its differential $d(\det)_X(V) = \tr((\adj\, X)^{\tp} V^{\tp})$ is nonzero across the entire invertible locus $\GL_{2n}(\R)$ (for $n = 1$, on all of $M_2(\R) \setminus \{0\}$) while vanishing on matrices of rank at most $2n - 2$. At first glance, when $n = 1$ one might seek a non-integrable form $\omega_2$ inside the six-dimensional space of constant symplectic forms on $M_2(\R)$. As shown in Section~\ref{sec:m2}, this is impossible: every constant symplectic form on $M_2(\R)$ makes $\det$ polynomially completely integrable via a homogeneous quadratic integral. Conversely, for general $n \ge 1$, the commuting action of $\SO(p, q) \times \Sp(2n, \R)$ supplies only $2n$ Casimir generators, far below $2n^2$ for $n \ge 2$; achieving collective polynomial integrability across every pseudo-orthogonal signature $(p, q)$ requires combining left Gelfand--Cetlin truncations and right shifted Mishchenko--Fomenko symplectic chains without redundant Casimir overlap and proving generic differential independence across all $2n^2$ polynomials. On the non-integrable side, because $M_{2n}(\R)$ is contractible, one cannot invoke topological monodromy alone; to exclude all $C^1$ global and local commuting systems at once, we embed a topologically transitive annular return map into the regular determinant foliation on an open subset of $\GL_{2n}^+(\R)$ and extend the resulting exact $2$-form smoothly and nondegenerately to all of $M_{2n}(\R)$, including across $\{\det X = 0\}$.
+
+\subsection{Main results}\label{subsec:results}
+
+We answer the question of Taghavi~\cite{Tag18} in the affirmative for every integer $n \ge 1$, with structural and dynamical refinements on both sides. Write $J_{2n} \in M_{2n}(\R)$ for the standard block-diagonal symplectic matrix consisting of $n$ diagonal blocks $\bigl(\begin{smallmatrix} 0 & 1 \\ -1 & 0 \end{smallmatrix}\bigr)$, and for $B, \Omega \in M_{2n}(\R)$ define the constant $2$-form
+\begin{equation}\label{eq:factform}
+\omega_{B,\Omega}(U, V) = \tr\bigl(B U \Omega V^{\tp}\bigr), \qquad \omega_1 = \omega_{I_{2n}, J_{2n}}.
+\end{equation}
+
+\begin{theorem}[Canonical Howe dual-pair polynomial integrability]\label{thm:canon}
+For every integer $n \ge 1$, the $2$-form $\omega_1$ on $M_{2n}(\R)$ is a smooth, globally exact, constant symplectic structure, and $(M_{2n}(\R), \omega_1, \det)$ is both polynomially completely integrable and smoothly Liouville completely integrable.
+\end{theorem}
+
+\begin{theorem}[All-signature factorized constant integrability]\label{thm:fact}
+For every integer $n \ge 1$, every symmetric matrix $B \in M_{2n}(\R)$ with $\det B \ne 0$, and every skew-symmetric matrix $\Omega \in M_{2n}(\R)$ with $\det \Omega \ne 0$, the $2$-form $\omega_{B,\Omega}$ is a smooth, globally exact, constant symplectic structure on $M_{2n}(\R)$, and $(M_{2n}(\R), \omega_{B,\Omega}, \det)$ is both polynomially completely integrable and smoothly Liouville completely integrable.
+\end{theorem}
+
+\begin{theorem}[Closed-form determinant flows and indefinite contrast]\label{thm:flow}
+The following global trajectory properties hold.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For every $n \ge 1$ and every $X_0 \in \GL_{2n}(\R)$, put $A = (\det X_0)(X_0^{\tp} X_0)^{-1} J_{2n}$ and $\gamma(t) = X_0 \exp(-t A)$. Then $\gamma : \R \to M_{2n}(\R)$ is a global Hamiltonian trajectory of $\det$ for $\omega_1$ with $\gamma(0) = X_0$, and for every $t \in \R$ one has $\det \gamma(t) = \det X_0$, $\gamma(t)^{\tp} \gamma(t) = X_0^{\tp} X_0$, $\tr(\gamma(t)^{\tp} \gamma(t)) = \tr(X_0^{\tp} X_0)$, and $\gamma(t) J_{2n} \gamma(t)^{\tp} = X_0 J_{2n} X_0^{\tp}$.
+\item For $n = 1$ and every $X_0 \in M_2(\R)$ (invertible or singular), $\gamma(t) = (\cos t) X_0 - (\sin t) (\adj\, X_0)^{\tp} J_2$ is a global Hamiltonian trajectory of $\det$ for $\omega_1$ with $\gamma(0) = X_0$, obeys $\gamma(t + 2\pi) = \gamma(t)$ for all $t \in \R$, and has exact minimal period $2\pi$ whenever $X_0 \ne 0$.
+\item For $n = 1$, $B = \diag(1, -1)$, and every $X_0 \in M_2(\R)$, $\gamma(t) = (\cosh t) X_0 - (\sinh t) B (\adj\, X_0)^{\tp} J_2$ is a global Hamiltonian trajectory of $\det$ for $\omega_{B, J_2}$ with $\gamma(0) = X_0$, and whenever $X_0 \ne 0$ the squared Frobenius norm $\tr(\gamma(t)^{\tp} \gamma(t))$ is unbounded above on $\R$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Constant-symplectic rigidity and Williamson trichotomy on \texorpdfstring{$M_2(\R)$}{M2(R)}]\label{thm:m2}
+For every constant symplectic structure $\omega$ on $M_2(\R)$, its Pfaffian $\Pf(\omega)$ with respect to the ordered basis $(E_{00}, E_{01}, E_{10}, E_{11})$ is nonzero, and there exists a unique linear endomorphism $L : M_2(\R) \to M_2(\R)$ satisfying $\omega_X(L X, V) = d(\det)_X(V)$ for all $X, V \in M_2(\R)$. Writing $\tau = \frac{1}{2}\tr(L^2)$, this generator satisfies
+\begin{equation}\label{eq:biquad}
+\det(L) = \Pf(\omega)^{-2}, \qquad \chi_L(T) = T^4 - \tau T^2 + \Pf(\omega)^{-2}, \qquad L^4 - \tau L^2 + \Pf(\omega)^{-2} I = 0,
+\end{equation}
+and lies in exactly one of three mutually exclusive Williamson spectral classes: elliptic-elliptic ($\chi_L(T) = (T^2 + a^2)(T^2 + b^2)$, $0 < a \le b$), hyperbolic-hyperbolic ($\chi_L(T) = (T^2 - a^2)(T^2 - b^2)$, $0 < a \le b$), or focus-focus ($\chi_L(T) = ((T - \alpha)^2 + \beta^2)((T + \alpha)^2 + \beta^2)$, $\alpha, \beta > 0$); the elliptic-hyperbolic class $\chi_L(T) = (T^2 + a^2)(T^2 - b^2)$ ($a, b > 0$) never occurs, whereas all three admissible classes are realized by explicit constant symplectic structures $\omega_{\mathrm{ee}}, \omega_{\mathrm{hh}}, \omega_{\mathrm{ff}}$ on $M_2(\R)$. Furthermore, for every constant symplectic structure $\omega$ on $M_2(\R)$, there exists a homogeneous quadratic polynomial $F : M_2(\R) \to \R$ commuting with $\det$ and differentially independent from $\det$ on an open dense set, so $(M_2(\R), \omega, \det)$ is always polynomially and smoothly completely integrable.
+\end{theorem}
+
+\begin{theorem}[Global exact symplectic non-integrability and open \texorpdfstring{$C^1$}{C1} rank collapse]\label{thm:nonint}
+For every integer $n \ge 1$, there exist a smooth, globally exact symplectic structure $\omega_2$ on $M_{2n}(\R)$ and open subsets $\emptyset \ne \cV \subseteq \cU \subseteq \GL_{2n}^+(\R)$ such that for every $k \ge 0$ and every $k$-tuple of $C^1$ functions $f_1, \ldots, f_k : M_{2n}(\R) \to \R$ satisfying $\{\det, f_i\}_{\omega_2} = 0$ and $\{f_i, f_j\}_{\omega_2} = 0$ on $\cU$, one has
+\begin{equation}\label{eq:rankcollapse}
+\dim_{\R} \spn_{\R}\bigl\{df_1(X), \ldots, df_k(X)\bigr\} \le 2n^2 - 1 \qquad \text{for all } X \in \cV.
+\end{equation}
+In particular, $(M_{2n}(\R), \omega_2, \det)$ is neither $C^1$ completely integrable nor smoothly Liouville completely integrable. Moreover, when $n = 1$, there exists a compact subset $K \subset \GL_2^+(\R)$ such that $\omega_2(X) = \omega_1(X)$ for all $X \in M_2(\R) \setminus K$.
+\end{theorem}
+
+\begin{theorem}[Affirmative resolution of MathOverflow question 306032]\label{thm:main}
+For every integer $n \ge 1$, there exist smooth symplectic structures $\omega_1$ and $\omega_2$ on $M_{2n}(\R)$ such that $(M_{2n}(\R), \omega_1, \det)$ is Liouville completely integrable and $(M_{2n}(\R), \omega_2, \det)$ is not Liouville completely integrable.
+\end{theorem}
+
+Theorem~\ref{thm:main} combines Theorems~\ref{thm:canon} and~\ref{thm:nonint}. The local rank bound~\eqref{eq:rankcollapse} excludes not only global $C^{\infty}$ and $C^1$ commuting tuples of size $2n^2$, but also any local commuting $C^1$ family of rank $2n^2$ on $\cU$ (of arbitrary cardinality $k$, whether or not $\det$ is among the $f_i$, provided each $f_i$ commutes with $\det$).
+
+\subsection{Proof architecture and attribution}\label{subsec:arch}
+
+Our argument adapts classical mechanisms from invariant theory, collective integrable systems, linear Hamiltonian normal forms, and smooth ergodic theory into completely explicit, self-contained constructions tailored to $\det$ on $M_{2n}(\R)$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{All-signature dual-pair polynomial system (Section~\ref{sec:dualpair}).} On $M_{2n}(\R)$, the commuting action of $(\SO(2n, \R), \Sp(2n, \R))$ forms a reductive dual pair in the sense of Howe~\cite{How89}, and its indefinite analogue $(\SO(p, q), \Sp(2n, \R))$ preserves the form $\omega_{\diag(\varepsilon), J_{2n}}$ for any sign vector $\varepsilon \in \{\pm 1\}^{2n}$. Following the collective-integrability framework of Guillemin--Sternberg~\cite{GS83} and Thimm~\cite{Thi81} on the $\fso(\varepsilon)$ tower and the linear argument shift of Mishchenko--Fomenko~\cite{MF78} along the nested symplectic subalgebras $\fsp(2) \subset \fsp(4) \subset \cdots \subset \fsp(2n)$ (compare Mikityuk~\cite{Mik87} and Harada~\cite{Har06}) on the $\fsp(2n, \R)$ tower, we assemble a single explicit system of $2n^2$ polynomials valid for every $\varepsilon \in \{\pm 1\}^{2n}$, retaining $\det$ in place of the redundant top Casimirs. Generic independence is proved via two decoupled polynomial Jacobian determinants: an explicit tridiagonal witness $X_L$ for the $n^2 - n$ sub-block left invariants, and a two-parameter star-perturbed Gram degeneration $G(\delta, \eta) = \diag(d_0(\delta)) + \eta W$ whose iterated limit $\eta \to 0^+$ then $\delta \to 0^+$ factors each $2k \times 2k$ right minor into a nonsingular $2 \times 2$ corner and two Vandermonde blocks at nodes $\mu_j = -\varepsilon_{2j}\varepsilon_{2j+1} 9^j$. Sylvester and skew-symmetric Darboux congruence extend the result to all $\omega_{B, \Omega}$.
+\item \emph{Closed-form flows and $M_2(\R)$ constant rigidity (Sections~\ref{sec:flow} and~\ref{sec:m2}).} Conservation of $G = X^{\tp} X$ and $\det$ turns the degree-$(2n - 1)$ equation $\dot{X} = -(\adj\, X)^{\tp} J_{2n}$ on $\GL_{2n}(\R)$ into the right-invariant linear equation $\dot{X} = -X A$, clarifying the compact-versus-unbounded contrast noted by Taghavi~\cite{Tag18}. While general quadratic Hamiltonians on $(\R^4, \omega)$ classified by Williamson~\cite{Wil36} include the elliptic-hyperbolic type, Theorem~\ref{thm:m2} proves its universal exclusion for the split-$(2, 2)$ form $\det$ via $\det(L) = \Pf(\omega)^{-2} > 0$, together with a constructive quadratic integral covering both non-scalar $L^2$ and resonant scalar $L^2 = \pm a^2 I$.
+\item \emph{Generating-function Anosov--Katok deformation, Darboux chart, and Schur lift (Section~\ref{sec:nonint}).} While generic non-integrability goes back to Markus--Meyer~\cite{MM74}, we build an explicit global exact symplectic form via the fast-approximation conjugation method of Anosov--Katok~\cite{AK70} (see also Fayad--Katok~\cite{FK04}), generating $q$-equivariant annular symplectomorphisms directly from Type-2 polar generating functions via the inverse function theorem, passing to the $C^{\infty}$ limit via geometric $C^r$ bounds, embedding into $\GL_2^+(\R)$ through a global branch-free Darboux parameterization with compact support, and lifting to $M_{2n}(\R)$ for all $n \ge 2$ via a global rescaled Schur-complement diffeomorphism $\Sigma$ and isotropic dimension counting.
+\end{enumerate}
+
+\section{Dual-Pair Polynomial Integrability in Every Signature}\label{sec:dualpair}
+
+\subsection{Symplectic preliminaries and polynomial Zariski density}\label{subsec:sympprelim}
+
+Fix $n \ge 1$ and identify $M_{2n}(\R)$ with $\R^{(2n) \times (2n)}$. A $2$-form $\omega$ is \emph{exact} if $\omega = d\alpha$ for a smooth $1$-form $\alpha : M_{2n}(\R) \to M_{2n}(\R)^*$, meaning
+\begin{equation}\label{eq:exact}
+\omega_X(U, V) = D\bigl(\alpha(\cdot)(V)\bigr)_X(U) - D\bigl(\alpha(\cdot)(U)\bigr)_X(V) \qquad \bigl(X, U, V \in M_{2n}(\R)\bigr).
+\end{equation}
+By symmetry of second Fr\'echet derivatives of the smooth scalar functions $X \mapsto \alpha_X(A)$, the three cyclic derivatives of~\eqref{eq:exact} cancel pairwise, so every exact smooth $2$-form is closed. Moreover, if $\beta$ is an alternating nondegenerate bilinear form on a finite-dimensional real vector space $E$ and $W \subseteq E$ is $\beta$-isotropic ($\beta(u, v) = 0$ for all $u, v \in W$), the restriction $E \to W^*$, $x \mapsto \beta(x, \cdot)|_W$, is surjective with kernel $W^{\perp_{\beta}} \supseteq W$, giving the isotropic bound
+\begin{equation}\label{eq:isotropic}
+\dim_{\R} W \le \tfrac{1}{2} \dim_{\R} E.
+\end{equation}
+
+The matrix $J_{2n} \in M_{2n}(\R)$ has entries $(J_{2n})_{ab} = 1$ if $a$ is even and $b = a + 1$, $(J_{2n})_{ab} = -1$ if $a$ is odd and $a = b + 1$, and $0$ otherwise; it obeys $J_{2n}^{\tp} = -J_{2n}$, $J_{2n}^2 = -I_{2n}$, and $\det J_{2n} = 1$.
+
+\begin{lemma}[Factorized symplectic forms and Poisson bracket]\label{lem:factbracket}
+Let $B, \Omega \in M_{2n}(\R)$ satisfy $B^{\tp} = B$, $\det B \ne 0$, $\Omega^{\tp} = -\Omega$, and $\det \Omega \ne 0$. Then $\omega_{B,\Omega}$ in~\eqref{eq:factform} is a smooth, exact, constant symplectic structure on $M_{2n}(\R)$ with primitive $\alpha_X(U) = \frac{1}{2}\omega_{B,\Omega}(X, U)$. If $f, g : M_{2n}(\R) \to \R$ have trace gradients $df_X(V) = \tr(G_f(X) V^{\tp})$ and $dg_X(V) = \tr(G_g(X) V^{\tp})$, their Hamiltonian vector fields and Poisson bracket satisfy
+\begin{equation}\label{eq:bracket}
+X_f(X) = B^{-1} G_f(X) \Omega^{-1}, \qquad \{f, g\}_{\omega_{B,\Omega}}(X) = -\tr\bigl(B^{-1} G_f(X) \Omega^{-1} G_g(X)^{\tp}\bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Smoothness is immediate from constancy. Using $\tr(M) = \tr(M^{\tp})$, $B^{\tp} = B$, and $\Omega^{\tp} = -\Omega$, we obtain $\omega_{B,\Omega}(U, V) = \tr(V \Omega^{\tp} U^{\tp} B^{\tp}) = -\tr(B V \Omega U^{\tp}) = -\omega_{B,\Omega}(V, U)$, giving $\omega_{B,\Omega}(U, U) = 0$ and~\eqref{eq:exact}. If $\tr((B U \Omega) V^{\tp}) = 0$ for all $V$, testing on matrix units $V = E_{ij}$ yields $B U \Omega = 0$ and hence $U = B^{-1}(B U \Omega)\Omega^{-1} = 0$. Finally, $\omega_{B,\Omega}(B^{-1} G_f(X) \Omega^{-1}, V) = \tr(G_f(X) V^{\tp}) = df_X(V)$, and substituting $V = X_g(X)$ yields $\omega_{B,\Omega}(X_f, X_g) = \tr(G_f(X) (B^{-1} G_g(X) \Omega^{-1})^{\tp}) = -\tr(B^{-1} G_f(X) \Omega^{-1} G_g(X)^{\tp})$ by $(\Omega^{-1})^{\tp} = -\Omega^{-1}$, $(B^{-1})^{\tp} = B^{-1}$, and cyclicity of trace.
+\end{proof}
+
+For $H(X) = \det X$, Laplace cofactor expansion along row $i$ gives $\det(X + t E_{ij}) = \det X + t (\adj\, X)_{ji}$, so
+\begin{equation}\label{eq:ddet}
+d(\det)_X(V) = \tr\bigl((\adj\, X)^{\tp} V^{\tp}\bigr) \qquad \bigl(X, V \in M_{2n}(\R)\bigr).
+\end{equation}
+We use two elementary openness and density facts: (i)~if a polynomial $P$ on $M_{2n}(\R)$ satisfies $P(X_0) \ne 0$ at some $X_0$, then $\{X : P(X) \ne 0\}$ is open and dense (for every $X$, the univariate polynomial $q(t) = P(X + t(X_0 - X))$ obeys $q(1) \ne 0$ and hence is nonzero for arbitrarily small $t > 0$); and (ii)~for $f_1, \ldots, f_m \in C^1(M_{2n}(\R))$, the set $\{X : df_1(X), \ldots, df_m(X) \text{ are linearly independent}\}$ is open.
+
+\subsection{Construction of the \texorpdfstring{$2n^2$}{2n\^{}2} signed dual-pair polynomials and involution}\label{subsec:involution}
+
+Fix a sign vector $\varepsilon = (\varepsilon_0, \ldots, \varepsilon_{2n-1}) \in \{\pm 1\}^{2n}$ ($\varepsilon_i^2 = 1$) and write $B = \diag(\varepsilon)$ and $J = J_{2n}$, so $B^{\tp} = B = B^{-1}$, $B^2 = I_{2n}$, and $J^{-1} = -J$. For $r \ge 0$, let $P_r = \diag(\mathbf{1}_{0 < r}, \ldots, \mathbf{1}_{2n-1 < r}) \in M_{2n}(\R)$ project onto the first $r$ coordinates. Each $P_r$ is symmetric, idempotent, and commutes with $B$; $P_r P_s = P_s P_r = P_r$ for $r \le s$; and $P_{2k}$ commutes with $J$ for every $k$.
+
+For $1 \le r \le 2n$ and $1 \le k \le n$, define the truncated left $\fso(\varepsilon)$-moment and right $\fsp(2n, \R)$-moment polynomial matrices
+\begin{equation}\label{eq:moment}
+M_r(X) = P_r (X J X^{\tp}) P_r B, \qquad A_k(X) = P_{2k} (X^{\tp} B X) P_{2k} J.
+\end{equation}
+Here $K(X) = X J X^{\tp}$ is skew-symmetric and $G(X) = X^{\tp} B X$ is symmetric, so $B M_r + M_r^{\tp} B = 0$ and $J A_k + A_k^{\tp} J = 0$. For $k \in \{1, \ldots, n\}$, let $E_k \in \fsp(2k, \R)$ be supported in the $k$-th diagonal $2 \times 2$ block $\{2k - 2, 2k - 1\}$ with $(E_k)_{2k-2, 2k-1} = 1$, $(E_k)_{2k-1, 2k-2} = -1$, and all other entries $0$. Then $E_k^{\tp} = -E_k$, $(J E_k)^{\tp} = J E_k$ (with $J E_k = -(E_{2k-2, 2k-2} + E_{2k-1, 2k-1})$), $P_{2k} E_k = E_k P_{2k} = E_k$, and
+\begin{equation}\label{eq:annih}
+P_{2j} E_k = E_k P_{2j} = 0 \qquad \text{for all } 1 \le j < k,
+\end{equation}
+so $E_k$ centralizes $\fsp(2k - 2, \R) \subset \fsp(2k, \R)$. Assemble five disjoint polynomial subfamilies on $M_{2n}(\R)$:
+\begin{equation}\label{eq:family}
+\begin{aligned}
+H(X) &= \det X && \bigl(1 \text{ function, degree } 2n\bigr), \\
+L_{r,d}(X) &= \tr\bigl(M_r(X)^{2d}\bigr) && \bigl(2 \le r \le 2n - 1,\ 1 \le d \le \lfloor r/2 \rfloor;\ n^2 - n \text{ functions}\bigr), \\
+L_{2n,d}(X) &= \tr\bigl(M_{2n}(X)^{2d}\bigr) && \bigl(1 \le d \le n - 1;\ n - 1 \text{ functions}\bigr), \\
+C_{k,d}(X) &= \tr\bigl(A_k(X)^{2d}\bigr) && \bigl(1 \le k \le n - 1,\ 1 \le d \le k;\ \tfrac{1}{2}n(n - 1) \text{ functions}\bigr), \\
+S_{k,d}(X) &= \tr\bigl(A_k(X)^{2d - 1} E_k\bigr) && \bigl(1 \le k \le n,\ 1 \le d \le k;\ \tfrac{1}{2}n(n + 1) \text{ functions}\bigr).
+\end{aligned}
+\end{equation}
+Here $S_{k,d}$ is the linear $\mu$-coefficient of $\frac{1}{2d}\tr((A_k(X) + \mu E_k)^{2d})$ in the Mishchenko--Fomenko shift~\cite{MF78}, homogeneous of degree $4d - 2$ without auxiliary shift parameters. The total count is
+\begin{equation}\label{eq:count}
+1 + (n^2 - n) + (n - 1) + \frac{n(n - 1)}{2} + \frac{n(n + 1)}{2} = 1 + (n^2 - 1) + n^2 = 2n^2
+\end{equation}
+for every $n \ge 1$. Since $\tr((X J X^{\tp} B)^{2d}) = \tr((X^{\tp} B X J)^{2d})$ and $\det(M_{2n}(X)) = \det(A_n(X)) = \pm (\det X)^2$, omitting $L_{2n, n}$ and $C_{n, 1}, \ldots, C_{n, n}$ removes all shared-Casimir redundancy while preserving the $n$ top-level shifts $S_{n, 1}, \ldots, S_{n, n}$. Table~\ref{tab:counts} displays the subfamily decomposition and maximum degree $4n - 2$ (attained by $S_{n, n}$) for $1 \le n \le 6$.
+
+\begin{table}[ht]
+\centering
+\caption{Subfamily decomposition of the $2n^2$ commuting polynomial integrals in~\eqref{eq:family} for $1 \le n \le 6$.}\label{tab:counts}
+\small
+\begin{tabular}{@{}rlrrrrrrrr@{}}
+\toprule
+$n$ & Space & $\dim_{\R}$ & $2n^2$ & $\det$ & $L_{r,d}$ & $L_{2n,d}$ & $C_{k,d}$ & $S_{k,d}$ & Max deg \\
+\midrule
+1 & $M_2(\R)$ & 4 & 2 & 1 & 0 & 0 & 0 & 1 & 2 \\
+2 & $M_4(\R)$ & 16 & 8 & 1 & 2 & 1 & 1 & 3 & 6 \\
+3 & $M_6(\R)$ & 36 & 18 & 1 & 6 & 2 & 3 & 6 & 10 \\
+4 & $M_8(\R)$ & 64 & 32 & 1 & 12 & 3 & 6 & 10 & 14 \\
+5 & $M_{10}(\R)$ & 100 & 50 & 1 & 20 & 4 & 10 & 15 & 18 \\
+6 & $M_{12}(\R)$ & 144 & 72 & 1 & 30 & 5 & 15 & 21 & 22 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Pairwise Poisson involution for every sign vector]\label{prop:involution}
+For every $n \ge 1$ and every $\varepsilon \in \{\pm 1\}^{2n}$, all $2n^2$ functions in~\eqref{eq:family} are smooth polynomials on $M_{2n}(\R)$ and pairwise Poisson-commute with respect to $\omega_{B, J}$, where $B = \diag(\varepsilon)$ and $J = J_{2n}$.
+\end{proposition}
+
+\begin{proof}
+Every entry of $M_r(X)$ and $A_k(X)$ is quadratic in $X$, so all functions in~\eqref{eq:family} are polynomials and hence $C^{\infty}$. Three matrix symmetry facts govern their gradients: (1)~if $K_r^{\tp} = -K_r$ and $B^{\tp} = B$, then $((K_r B)^{2d - 1} B)^{\tp} = -(K_r B)^{2d - 1} B$ for $d \ge 1$, since $((K_r B)^u)^{\tp} = (-1)^u (B K_r)^u$ and $(B K_r)^u B = B (K_r B)^u$; (2)~if $S_k^{\tp} = S_k$ and $J^{\tp} = -J$, then $(J (S_k J)^{2d - 1})^{\tp} = J (S_k J)^{2d - 1}$ and $((S_k J)^{2d - 1} S_k)^{\tp} = -(S_k J)^{2d - 1} S_k$ for $d \ge 1$; and (3)~the symmetrized shift sum $R_{k,d}(X) = \sum_{a=0}^{2d - 2} A_k(X)^{2d - 2 - a} E_k A_k(X)^a$ ($d \ge 1$) satisfies $(J R_{k,d}(X))^{\tp} = J R_{k,d}(X)$ (by index reversal and $(J E_k)^{\tp} = J E_k$) together with the telescoping commutator
+\begin{equation}\label{eq:comm}
+A_k(X) R_{k,d}(X) - R_{k,d}(X) A_k(X) = A_k(X)^{2d - 1} E_k - E_k A_k(X)^{2d - 1}.
+\end{equation}
+Differentiating traces via the product rule and cyclicity yields trace gradients $df_X(U) = \tr(G_f(X) U^{\tp})$:
+\begin{equation}\label{eq:grads}
+\begin{aligned}
+G_{L_{r,d}}(X) &= 4d\, B P_r M_r(X)^{2d - 1} P_r X J, \\
+G_{C_{k,d}}(X) &= 4d\, B X \bigl(P_{2k} J A_k(X)^{2d - 1} P_{2k}\bigr), \\
+G_{S_{k,d}}(X) &= 2\, B X \bigl(P_{2k} J R_{k,d}(X) P_{2k}\bigr),
+\end{aligned}
+\end{equation}
+with symmetric factors $Q_{C_{k,d}}(X) = P_{2k} J A_k(X)^{2d - 1} P_{2k}$ and $Q_{S_{k,d}}(X) = P_{2k} J R_{k,d}(X) P_{2k}$. Recall $\tr(Y Z) = 0$ whenever $Y^{\tp} = Y$ and $Z^{\tp} = -Z$. By~\eqref{eq:bracket} with $B^{-1} = B$ and $J^{-1} = -J$ (so $\{f, g\}_{\omega_{B, J}} = \tr(B G_f J G_g^{\tp})$) and skew-symmetry, six pair checks suffice:
+\begin{itemize}[leftmargin=2em]
+\item \emph{Pair $\{\det, L_{r,d}\}$:} By~\eqref{eq:ddet}, \eqref{eq:grads}, $J^2 = -I_{2n}$, $(\adj\, X)^{\tp} X^{\tp} = (\det X) I_{2n}$, $B^2 = I_{2n}$, and $P_r B = B P_r$, the bracket is a scalar multiple of $(\det X)\,\tr((P_r B P_r)(M_r^{2d - 1} B)) = 0$, as $P_r B P_r$ is symmetric and $M_r^{2d - 1} B$ is skew-symmetric.
+\item \emph{Pair $\{\det, g\}$ with $G_g(X) = c\, B X Q(X)$ and $Q(X)^{\tp} = Q(X)$:} Since $X^{\tp} B^2 (\adj\, X)^{\tp} = (\det X) I_{2n}$, the bracket reduces to $c\,(\det X)\,\tr(J Q(X)) = 0$.
+\item \emph{Pair $\{L_{r,d}, g\}$ with $G_g(X) = c\, B X Q(X)$ and $Q(X)^{\tp} = Q(X)$:} Using $B^2 = I_{2n}$, $J^2 = -I_{2n}$, and $P_r B = B P_r$, the bracket reduces to a multiple of $\tr((B X Q(X) X^{\tp} B)(P_r (M_r^{2d - 1} B) P_r)) = 0$, reflecting mutual centralization of $G(X) = X^{\tp} B X$ and $K(X) = X J X^{\tp}$.
+\item \emph{Pair $\{L_{r,d}, L_{s,e}\}$ with $r \le s$:} From $(M_s^{2e - 1} B)^{\tp} = -M_s^{2e - 1} B$ one gets $(M_s^{2e - 1})^{\tp} = -B M_s^{2e - 1} B$; using $P_r P_s = P_r$, $J^3 = -J$, and $B P_s B = P_s$, the bracket is a multiple of $\tr((B P_s (M_s^{2e} B) P_s B)(P_r (M_r^{2d - 1} B) P_r)) = 0$, as $M_s^{2e} B$ is symmetric and $M_r^{2d - 1} B$ is skew-symmetric.
+\item \emph{Right pairs $\{f_j, C_{k,e}\}$ ($j \le k$) and $\{f_j, S_{k,e}\}$ ($j < k$):} For right gradients $G_i(X) = c_i B X Q_i(X)$ with $Q_i^{\tp} = Q_i$, formula~\eqref{eq:bracket} gives $c_1 c_2\,\tr(G Q_1 J Q_2)$. When $Q_1 = P_{2j} J C_1 P_{2j}$ ($j \le k$) and $Q_2 = P_{2k} J A_k^{2e - 1} P_{2k}$, the identities $P_{2k} Q_1 = Q_1 P_{2k} = Q_1$ and $Q_1 J P_{2k} J = -Q_1$ yield $\tr(G Q_1 J Q_2) = -\tr(Q_1 (A_k^{2e - 1} S_k)) = 0$, where $S_k = P_{2k} G P_{2k}$. When $j < k$ and $Q_2 = P_{2k} J R_{k,e} P_{2k}$, similarly $\tr(G Q_1 J Q_2) = -\tr(Q_1 R_{k,e} S_k)$; using $P_{2k} R_{k,e}^{\tp} P_{2k} = P_{2k} J R_{k,e} P_{2k} J$ and $A_k = S_k J$, one finds $\tr(J Q_1 (A_k R_{k,e} - R_{k,e} A_k)) = 2\,\tr(Q_1 R_{k,e} S_k)$, whereas both $\tr(J Q_1 A_k^{2e - 1} E_k)$ and $\tr(J Q_1 E_k A_k^{2e - 1})$ vanish by~\eqref{eq:comm} and~\eqref{eq:annih} (since $E_k J P_{2j} = E_k P_{2j} J = 0$).
+\item \emph{Same-level shifts $\{S_{k,d}, S_{k,e}\}$:} Put $C_d = R_{k,d}(X)$ and $C_e = R_{k,e}(X)$, so that $\tr(G Q_1 J Q_2) = -\tr(A_k C_d C_e)$. From~\eqref{eq:comm}, the difference $\tr(C_d A_k C_e) - \tr(A_k C_d C_e)$ equals $\tr(C_d A_k^{2e - 1} E_k) - \tr(C_d E_k A_k^{2e - 1})$, which vanishes after expanding $C_d$, reversing $a \mapsto 2d - 2 - a$ in the second sum, and cycling the trace. Conversely, transposing via $C_m^{\tp} = J C_m J$, $J^{\tp} = -J$, $S_k^{\tp} = S_k$, and $J^2 = -I_{2n}$ yields $\tr(A_k C_d C_e) = \tr((J C_e J)(J C_d J)(-J S_k)) = -\tr(C_e C_d S_k J) = -\tr(C_d A_k C_e)$, so $\tr(A_k C_d C_e) = 0$. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Generic differential independence across all \texorpdfstring{$2n^2$}{2n\^{}2} polynomials}\label{subsec:indep}
+
+By cyclicity of trace, the $n - 1$ full-level invariants satisfy
+\begin{equation}\label{eq:shared}
+L_{2n, d}(X) = \tr\bigl((X J X^{\tp} B)^{2d}\bigr) = \tr\bigl((X^{\tp} B X J)^{2d}\bigr) = C_{n, d}(X) \qquad (1 \le d \le n - 1),
+\end{equation}
+so they also belong to the right tower. Partition~\eqref{eq:family} into $\cF_L = \{L_{r,d} : 2 \le r \le 2n - 1,\ 1 \le d \le \lfloor r/2 \rfloor\}$ of size $n^2 - n$ and the $n$ right levels $\cF_R^{(1)}, \ldots, \cF_R^{(n)}$ of sizes $2, 4, \ldots, 2n$ (summing to $n^2 + n$):
+\begin{equation}\label{eq:levels}
+\begin{aligned}
+\cF_R^{(k)} &= \{S_{k,1},\, C_{k,1}\} \cup \{C_{k, s+2}\}_{0 \le s < k-1} \cup \{S_{k, s+2}\}_{0 \le s < k-1} && (1 \le k \le n - 1), \\
+\cF_R^{(n)} &= \{S_{n,1},\, \det\} \cup \{C_{n, s+1}\}_{0 \le s < n-1} \cup \{S_{n, s+2}\}_{0 \le s < n-1} && (k = n),
+\end{aligned}
+\end{equation}
+identifying $C_{n, s+1} = L_{2n, s+1}$ by~\eqref{eq:shared}. For every skew-symmetric $K \in M_{2n}(\R)$, the tangent vector $U = B K X$ annihilates every differential in $\bigcup_{k=1}^n \cF_R^{(k)}$: by~\eqref{eq:grads} and $B^2 = I_{2n}$, any right gradient $c\, B X Q(X)$ with $Q(X)^{\tp} = Q(X)$ satisfies $\tr(B X Q(X) X^{\tp} K^{\tp} B) = -\tr((X Q(X) X^{\tp}) K) = 0$, while $d(\det)_X(B K X) = -(\det X)\,\tr(B K) = 0$.
+
+Define two families of square polynomial pairing matrices. On $\cI_L = \{(r, d) : 2 \le r \le 2n - 1,\ 1 \le d \le \lfloor r/2 \rfloor\}$, put $K_{r, d} = E_{r, r - 2d} - E_{r - 2d, r}$ and define the $(n^2 - n) \times (n^2 - n)$ left matrix
+\begin{equation}\label{eq:pleft}
+\cP_L(X)_{(r_1, d_1), (r_2, d_2)} = d(L_{r_1, d_1})_X\bigl(B K_{r_2, d_2} X\bigr) = -4 d_1\,\tr\bigl(P_{r_1} M_{r_1}(X)^{2d_1 - 1} P_{r_1} K(X) K_{r_2, d_2}\bigr).
+\end{equation}
+For each $k \in \{1, \ldots, n\}$, let $\cB_k^{\mathrm{sym}}$ consist of the $2k$ symmetric border matrices $E_{2k-2, 2k-2}$, $E_{2k-1, 2k-1}$, $E_{2j, 2k-2} + E_{2k-2, 2j}$, and $E_{2j+1, 2k-1} + E_{2k-1, 2j+1}$ ($0 \le j < k - 1$), and define the $2k \times 2k$ right matrix
+\begin{equation}\label{eq:pright}
+\cP_R^{(k)}(X)_{f, S} = df_X\bigl(B (\adj\, X)^{\tp} S\bigr) \qquad \bigl(f \in \cF_R^{(k)},\ S \in \cB_k^{\mathrm{sym}}\bigr).
+\end{equation}
+Since $P_{2j} S P_{2j} = 0$ for all $S \in \cB_k^{\mathrm{sym}}$ and $1 \le j < k$, every lower-level function in $\cF_R^{(j)}$ ($j < k$) vanishes on $B (\adj\, X)^{\tp} S$. Thus, whenever $\det \cP_L(X) \ne 0$ and $\det \cP_R^{(k)}(X) \ne 0$ for all $1 \le k \le n$, any relation $\sum_f c_f\, df_X = 0$ forces $c_f = 0$ for $f \in \cF_L$ (testing on $B K_{r, d} X$) and then $c_f = 0$ for $f \in \cF_R^{(k)}$ by downward induction on $k = n, \ldots, 1$ (testing on $B (\adj\, X)^{\tp} S$).
+
+\begin{lemma}[Left tridiagonal Jacobian witness]\label{lem:leftjac}
+For every $n \ge 1$ and every $\varepsilon \in \{\pm 1\}^{2n}$, all entries of $\cP_L(X)$ in~\eqref{eq:pleft} are polynomials in $X$, and there exists $X_L \in M_{2n}(\R)$ with $\det \cP_L(X_L) \ne 0$.
+\end{lemma}
+
+\begin{proof}
+Define $X_L \in M_{2n}(\R)$ by $(X_L)_{ii} = 1$ for all $i$, $(X_L)_{i, i-2} = -1$ when $i \ge 2$ is even, and $(X_L)_{ij} = 0$ otherwise. Direct multiplication yields $X_L J X_L^{\tp} = K_0$, the unit tridiagonal skew-symmetric matrix with $(K_0)_{a, a+1} = 1$, $(K_0)_{a+1, a} = -1$, and $(K_0)_{ab} = 0$ for $|a - b| \ne 1$. Thus $M_r(X_L) = P_r K_0 P_r B$ has entries $\varepsilon_b$ for $b = a + 1 < r$, $-\varepsilon_b$ for $a = b + 1 < r$, and $0$ otherwise; induction on $m \ge 0$ shows $(M_r(X_L)^m)_{ab} = 0$ when $a + m < b$ and $(M_r(X_L)^m)_{a, a + m} = \prod_{s=1}^m \varepsilon_{a + s} \ne 0$ when $a + m < r$.
+
+Order $\cI_L$ by the injective weight $\rk(r, d) = 2n r - d$. At $X_L$, with $c_2 = r_2 - 2d_2$, the entry~\eqref{eq:pleft} equals $-4 d_1 [(P_{r_1} M_{r_1}^{2d_1 - 1} P_{r_1} K_0)_{c_2, r_2} - (P_{r_1} M_{r_1}^{2d_1 - 1} P_{r_1} K_0)_{r_2, c_2}]$. When $r_1 \le r_2$, the second term vanishes (since $P_{r_1}$ kills row $r_2$), while in the first term $(P_{r_1})_{aa} (K_0)_{a, r_2} \ne 0$ requires $a < r_1$ and $|a - r_2| = 1$: impossible for $r_1 < r_2$, and uniquely attained at $a = r_1 - 1$ for $r_1 = r_2$, giving $-4 d_1 (M_{r_1}(X_L)^{2d_1 - 1})_{r_1 - 2d_2, r_1 - 1}$. This vanishes when $d_1 < d_2$ (i.e., $\rk(r_1, d_1) < \rk(r_1, d_2)$) and is nonzero when $d_1 = d_2$. Hence $\cP_L(X_L)$ is triangular with nonzero diagonal, so $\det \cP_L(X_L) \ne 0$.
+\end{proof}
+
+\begin{lemma}[Right star-perturbed Vandermonde Jacobian witness]\label{lem:rightjac}
+For every $n \ge 1$, every $\varepsilon \in \{\pm 1\}^{2n}$, and every $k \in \{1, \ldots, n\}$, all entries of $\cP_R^{(k)}(X)$ in~\eqref{eq:pright} are polynomials in $X$, and there exists $X_R^{(k)} \in M_{2n}(\R)$ with $\det \cP_R^{(k)}(X_R^{(k)}) \ne 0$.
+\end{lemma}
+
+\begin{proof}
+For every $S \in \cB_k^{\mathrm{sym}}$, formulas~\eqref{eq:ddet} and~\eqref{eq:grads} together with $B^2 = I_{2n}$ and $(\adj\, X) X = (\det X) I_{2n}$ give
+\begin{equation}\label{eq:pright-exp}
+\begin{aligned}
+d(C_{k,d})_X\bigl(B (\adj\, X)^{\tp} S\bigr) &= 4d\,(\det X)\,\tr\bigl(P_{2k} J A_k(X)^{2d - 1} P_{2k} S\bigr), \\
+d(S_{k,d})_X\bigl(B (\adj\, X)^{\tp} S\bigr) &= 2\,(\det X)\,\tr\bigl(P_{2k} J R_{k,d}(X) P_{2k} S\bigr), \\
+d(\det)_X\bigl(B (\adj\, X)^{\tp} S\bigr) &= \tr\bigl((\adj\, X)^{\tp} S (\adj\, X) B\bigr),
+\end{aligned}
+\end{equation}
+which are polynomials in $X$. For $X \in \GL_{2n}(\R)$, dividing every non-$\det$ row by $\det X$ and the $\det$ row by $(\det X)^2$ (where the third expression becomes $(\det X)^2\,\tr(G^{-1} S)$) expresses the normalized matrix as a function $\cM_k(G)$ of $G = X^{\tp} B X$.
+
+Put $m = k - 1$, $p = 2m$, and $q = 2m + 1$. For $\delta, \eta > 0$, define $G(\delta, \eta) = \diag(d_0(\delta)) + \eta W$, where $d_0(\delta)_i = \varepsilon_i \cdot 3^{\lfloor i/2 \rfloor}$ for $0 \le i < 2m$, $d_0(\delta)_p = 2\varepsilon_p \delta$, $d_0(\delta)_q = \varepsilon_q \delta$, $d_0(\delta)_i = \varepsilon_i$ for $2k \le i < 2n$, and $W = \sum_{j=0}^{m-1} (E_{2j, p} + E_{p, 2j})$. With the unipotent matrix $L = I_{2n} + \sum_{j=0}^{m-1} (\eta / d_0(\delta)_{2j}) E_{2j, p}$, one has $G(\delta, \eta) = L^{\tp} \diag(d_1(\delta, \eta)) L$, where $d_1$ agrees with $d_0(\delta)$ except $d_1(\delta, \eta)_p = d_0(\delta)_p - \sum_{j=0}^{m-1} \eta^2 / d_0(\delta)_{2j}$. When $\eta^2 m < \delta$, every index obeys $\varepsilon_i d_1(\delta, \eta)_i > 0$, so $X(\delta, \eta) = \diag(\sqrt{\varepsilon_i d_1(\delta, \eta)_i})\, L \in \GL_{2n}(\R)$ satisfies $X(\delta, \eta)^{\tp} B X(\delta, \eta) = G(\delta, \eta)$, and $\det \cP_R^{(k)}(X(\delta, \eta)) \ne 0$ if and only if $\det \cM_k(G(\delta, \eta)) \ne 0$.
+
+Write $P_{2k} G(\delta, \eta) P_{2k} J = A_0(\delta) + \eta A_1$; then $A_0(\delta)$ is block-diagonal with $A_0(\delta)^2 = \mu_j I_2$ on block $j < m$ ($\mu_j = -\varepsilon_{2j}\varepsilon_{2j+1} 9^j \ne 0$) and $A_0(\delta)^2 = -2\varepsilon_p \varepsilon_q \delta^2 I_2$ on block $m$. On the $2m$ off-diagonal columns, $\cM_k(G(\delta, 0)) = 0$ and the first $\eta$-derivative yields $M_1(\delta) = \lim_{\eta \to 0^+} \cM_k(G(\delta, \eta))\,\diag(I_2, \eta^{-1} I_{2m})$. Form $M_2(\delta)$ from $M_1(\delta)$ when $k < n$ by scaling the two diagonal-basis columns by $\delta^{-1}$ and the row $S_{k,1}$ by $\delta$ (so $\det M_1(\delta) = \delta\,\det M_2(\delta)$, since row $S_{k,1}$ vanishes on all $2m$ off-diagonal columns), and when $k = n$ by leaving columns unscaled and multiplying the single $\det$ row by $\delta$ (so $\det M_1(\delta) = \delta^{-1}\,\det M_2(\delta)$). As $\delta \to 0^+$, $M_2(\delta)$ converges to a block-triangular matrix
+\begin{equation}\label{eq:mlim}
+M_{\lim} = \begin{pmatrix} M^{(0)} & \ast \\ 0 & M^{(\mathrm{off})} \end{pmatrix},
+\end{equation}
+with $2 \times 2$ corner $M^{(0)} = \bigl(\begin{smallmatrix} -2 & -2 \\ -4\varepsilon_q & -8\varepsilon_p \end{smallmatrix}\bigr)$ for $k < n$ ($\det M^{(0)} = 16\varepsilon_p - 8\varepsilon_q \ne 0$) and $M^{(0)} = \bigl(\begin{smallmatrix} -2 & -2 \\ \varepsilon_p / 2 & \varepsilon_q \end{smallmatrix}\bigr)$ for $k = n$ ($\det M^{(0)} = \varepsilon_p - 2\varepsilon_q \ne 0$). The $2m \times 2m$ block $M^{(\mathrm{off})}$ is block-antidiagonal in the even/odd border splitting: its Casimir-by-odd block has entries $-8 d\,\mu_j^{d - 1}$ ($d = s + 2$ for $k < n$, $d = s + 1$ for $k = n$), its shift-by-even block has entries $4\varepsilon_{2j+1} 3^j \mu_j^s$ ($0 \le s, j < m$), and both remaining $m \times m$ blocks vanish. Since $|\mu_j| = 9^j$ increases strictly with $j$, the nodes $\mu_0, \ldots, \mu_{m-1}$ are pairwise distinct for every $\varepsilon$, so both Vandermonde determinants are nonzero and $\det M_{\lim} \ne 0$. Continuity of $\det$ yields small $\delta > 0$ with $\det M_1(\delta) \ne 0$ and then small $\eta > 0$ ($\eta^2 m < \delta$) with $\det \cM_k(G(\delta, \eta)) \ne 0$, giving $\det \cP_R^{(k)}(X(\delta, \eta)) \ne 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:canon} and~\ref{thm:fact}]
+For $B = \diag(\varepsilon)$ ($\varepsilon_i^2 = 1$) and $\Omega = J_{2n}$, Lemmas~\ref{lem:leftjac} and~\ref{lem:rightjac} imply that the finite intersection $\{\det X \ne 0\} \cap \{\det \cP_L(X) \ne 0\} \cap \bigcap_{k=1}^n \{\det \cP_R^{(k)}(X) \ne 0\}$ is open and dense in $M_{2n}(\R)$, and on it all $2n^2$ differentials of~\eqref{eq:family} are $\R$-linearly independent. Thus the full linear-independence locus is open and dense, which with Lemma~\ref{lem:factbracket} and Proposition~\ref{prop:involution} gives polynomial and smooth complete integrability of $(M_{2n}(\R), \omega_{\diag(\varepsilon), J_{2n}}, \det)$, and Theorem~\ref{thm:canon} follows at $\varepsilon = (1, \ldots, 1)$.
+
+For general invertible $B^{\tp} = B$ and $\Omega^{\tp} = -\Omega$, Sylvester congruence (proved by induction via pivot permutation or $2 \times 2$ hyperbolic mixing and symmetric Schur elimination) gives $\varepsilon \in \{\pm 1\}^{2n}$ and $R \in \GL_{2n}(\R)$ with $B = R^{\tp} \diag(\varepsilon) R$, and skew-symmetric Darboux congruence gives $C \in \GL_{2n}(\R)$ with $\Omega = C^{\tp} J_{2n} C$. The linear bijection $\Phi(X) = R X C^{\tp}$ satisfies
+\begin{equation}\label{eq:sympcong}
+\omega_{\diag(\varepsilon), J_{2n}}\bigl(\Phi(U), \Phi(V)\bigr) = \tr\bigl(\diag(\varepsilon) R U C^{\tp} J_{2n} C V^{\tp} R^{\tp}\bigr) = \tr\bigl(B U \Omega V^{\tp}\bigr) = \omega_{B,\Omega}(U, V)
+\end{equation}
+and $\det \Phi(X) = (\det R)(\det C) \det X$. With $c_0 = (\det R)^{-1}(\det C)^{-1} \ne 0$ and the system $f_1, \ldots, f_{2n^2}$ for $\omega_{\diag(\varepsilon), J_{2n}}$ ($f_{i_0} = \det$), pulling back to $g_{i_0} = c_0 (f_{i_0} \circ \Phi) = \det$ and $g_i = f_i \circ \Phi$ ($i \ne i_0$) preserves polynomiality, smoothness, pairwise Poisson involution (by~\eqref{eq:sympcong} and the chain rule), and open-dense differential independence, proving Theorem~\ref{thm:fact}.
+\end{proof}
+
+\section{Closed-Form Integration of the Determinant Flow}\label{sec:flow}
+
+\begin{proof}[Proof of Theorem~\ref{thm:flow}]
+(1) Fix $n \ge 1$ and $X_0 \in \GL_{2n}(\R)$, and set $G = X_0^{\tp} X_0$, $A = (\det X_0)\, G^{-1} J_{2n}$, and $\gamma(t) = X_0 \exp(-t A)$. Then $(G^{-1})^{\tp} = G^{-1}$, $\gamma(0) = X_0$, and $\gamma'(t) = -\gamma(t) A$. Using $J_{2n}^{\tp} = -J_{2n} = J_{2n}^{-1}$, we have the two conjugations
+\begin{equation}\label{eq:aconj}
+A^{\tp} = -(\det X_0)\, J_{2n} G^{-1} = -G A G^{-1} = -J_{2n}^{-1} A J_{2n}.
+\end{equation}
+From the first, $\exp(-t A)^{\tp} = G \exp(t A) G^{-1}$, so
+\begin{equation}\label{eq:gramcons}
+\gamma(t)^{\tp} \gamma(t) = \exp(-t A)^{\tp} G \exp(-t A) = G \exp(t A) \exp(-t A) = G,
+\end{equation}
+whose trace equals $\tr(X_0^{\tp} X_0)$. From the second identity in~\eqref{eq:aconj}, $\exp(-t A)^{\tp} = J_{2n}^{-1} \exp(t A) J_{2n}$, which gives $\gamma(t) J_{2n} \gamma(t)^{\tp} = X_0 J_{2n} X_0^{\tp}$. Taking determinants in~\eqref{eq:gramcons} gives $(\det \gamma(t))^2 = (\det X_0)^2$; by continuity and nonvanishing from $t = 0$, we obtain $\det \gamma(t) = \det X_0$ for all $t \in \R$. Thus $\gamma(t)^{-1} = G^{-1} \gamma(t)^{\tp}$, $(\adj\, \gamma(t))^{\tp} = (\det X_0)\, \gamma(t) G^{-1}$, and $\gamma'(t) J_{2n} = -(\det X_0)\, \gamma(t) G^{-1} J_{2n}^2 = (\adj\, \gamma(t))^{\tp}$, so $\omega_1(\gamma'(t), V) = d(\det)_{\gamma(t)}(V)$ by~\eqref{eq:ddet}.
+
+(2) For $n = 1$ and $X_0 \in M_2(\R)$, set $Y_0 = (\adj\, X_0)^{\tp} J_2$, which equals
+\begin{equation}\label{eq:y0}
+Y_0 = \begin{pmatrix} x_{10} & x_{11} \\ -x_{00} & -x_{01} \end{pmatrix}.
+\end{equation}
+The map $X_0 \mapsto Y_0$ is linear on all of $M_2(\R)$ (including singular matrices) and satisfies $(\adj\, Y_0)^{\tp} J_2 = -X_0$, so $\gamma(t) = (\cos t) X_0 - (\sin t) Y_0$ obeys $\gamma(0) = X_0$, $\gamma(t + 2\pi) = \gamma(t)$, and $\gamma'(t) J_2 = (\adj\, \gamma(t))^{\tp}$. If $X_0 \ne 0$ and $\gamma(T) = X_0$ with $0 < T < 2\pi$, then $(\cos T - 1)^2 + \sin^2 T = 4 \sin^2(T / 2) > 0$, while $(\cos T - 1) X_0 - (\sin T) Y_0 = 0$ implies $((\cos T - 1)^2 + \sin^2 T)(x_{00}^2 + x_{01}^2 + x_{10}^2 + x_{11}^2) = 0$ by~\eqref{eq:y0}, contradicting $X_0 \ne 0$.
+
+(3) For $n = 1$, $B = \diag(1, -1)$, and $X_0 \in M_2(\R)$, put $Z_0 = B (\adj\, X_0)^{\tp} J_2 = \bigl(\begin{smallmatrix} x_{10} & x_{11} \\ x_{00} & x_{01} \end{smallmatrix}\bigr)$. Then $\gamma(t) = (\cosh t) X_0 - (\sinh t) Z_0$ obeys $\gamma(0) = X_0$ and $B \gamma'(t) J_2 = (\adj\, \gamma(t))^{\tp}$. With $N = x_{00}^2 + x_{01}^2 + x_{10}^2 + x_{11}^2$ and $K = x_{00} x_{10} + x_{01} x_{11}$, double-angle identities give
+\begin{equation}\label{eq:hypnorm}
+\tr\bigl(\gamma(t)^{\tp} \gamma(t)\bigr) = N \cosh(2t) - 2K \sinh(2t).
+\end{equation}
+When $X_0 \ne 0$, we have $N > 0$; for any $R \in \R$, taking $s = \max(1, (|R| + N) / N)$ and $t = s$ if $K \le 0$ or $t = -s$ if $K > 0$ gives $-2K \sinh(2t) \ge 0$ and $\cosh(2t) = \cosh(2s) > s$, so $\tr(\gamma(t)^{\tp} \gamma(t)) > s N \ge |R| + N > R$.
+\end{proof}
+
+\section{Constant-Symplectic Rigidity and Williamson Trichotomy on \texorpdfstring{$M_2(\R)$}{M2(R)}}\label{sec:m2}
+
+In the ordered basis $(e_0, e_1, e_2, e_3) = (E_{00}, E_{01}, E_{10}, E_{11})$ of $M_2(\R)$, a constant alternating $2$-form $\omega$ is specified by
+\begin{equation}\label{eq:sixcoords}
+(a, b, c, d, e, f) = \bigl(\omega(e_0, e_1),\ \omega(e_0, e_2),\ \omega(e_0, e_3),\ \omega(e_1, e_2),\ \omega(e_1, e_3),\ \omega(e_2, e_3)\bigr),
+\end{equation}
+and its skew-symmetric Gram matrix $W_{ij} = \omega(e_i, e_j)$ satisfies $\det W = \Pf(\omega)^2$ with
+\begin{equation}\label{eq:pf}
+\Pf(\omega) = a f - b e + c d.
+\end{equation}
+The polarized determinant form is the split-signature $(2, 2)$ symmetric bilinear form
+\begin{equation}\label{eq:bdet}
+B_{\det}(U, V) = U_{00} V_{11} + U_{11} V_{00} - U_{01} V_{10} - U_{10} V_{01},
+\end{equation}
+satisfying $\det X = \frac{1}{2} B_{\det}(X, X)$ and $d(\det)_X(V) = B_{\det}(X, V)$.
+
+\begin{lemma}[Generator matrix and biquadratic characteristic polynomial]\label{lem:genm2}
+Let $\omega$ be a constant symplectic structure on $M_2(\R)$ with coordinates~\eqref{eq:sixcoords}. Then $\Pf(\omega) \ne 0$, and the unique linear operator $L$ on $M_2(\R)$ with $\omega(L X, V) = B_{\det}(X, V)$ has matrix
+\begin{equation}\label{eq:lmat}
+[L] = \Pf(\omega)^{-1} \begin{pmatrix} d & e & -f & 0 \\ -b & -c & 0 & -f \\ a & 0 & c & e \\ 0 & a & -b & -d \end{pmatrix}.
+\end{equation}
+Its determinant, trace invariant $\tau = \frac{1}{2}\tr(L^2) = \Pf(\omega)^{-2}(c^2 + d^2 - 2 a f - 2 b e)$, and characteristic polynomial satisfy~\eqref{eq:biquad}, and $L$ is skew for both $\omega$ and $B_{\det}$:
+\begin{equation}\label{eq:lskew}
+\omega(L U, V) = -\omega(U, L V), \qquad B_{\det}(L U, V) = -B_{\det}(U, L V).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+If $\Pf(\omega) = 0$, then $\det W = 0$ gives $0 \ne v \in \ker W$, contradicting nondegeneracy of $\omega$. For $M = [L]$ in~\eqref{eq:lmat}, direct expansion gives $M^{\tp} W = J_{\det}$, the matrix of $B_{\det}$ (with $(J_{\det})_{03} = (J_{\det})_{30} = 1$ and $(J_{\det})_{12} = (J_{\det})_{21} = -1$), which encodes $\omega(L X, V) = B_{\det}(X, V)$, with uniqueness by nondegeneracy. Expanding $\det(T I_4 - M)$ in $\R[T]$ and using~\eqref{eq:pf} yields $\chi_L(T) = T^4 - \tau T^2 + \Pf(\omega)^{-2}$ with $\tau = \frac{1}{2}\tr(M^2) = \Pf(\omega)^{-2}(c^2 + d^2 - 2 a f - 2 b e)$, hence $\det(L) = \Pf(\omega)^{-2}$ and Cayley--Hamilton in~\eqref{eq:biquad}. Finally, $\omega(L U, V) = B_{\det}(U, V) = B_{\det}(V, U) = \omega(L V, U) = -\omega(U, L V)$, and $B_{\det}(L U, V) = \omega(L^2 U, V) = -\omega(L U, L V) = -B_{\det}(U, L V)$.
+\end{proof}
+
+\begin{lemma}[Biquadratic Williamson trichotomy]\label{lem:williamson}
+Put $q = \Pf(\omega)^{-2} > 0$ and $\Delta = \tau^2 - 4q$. If $\Delta \ge 0$ and $\tau < 0$, then $L$ is elliptic-elliptic; if $\Delta \ge 0$ and $\tau > 0$, then $L$ is hyperbolic-hyperbolic; if $\Delta < 0$, then $L$ is focus-focus. The case $\Delta \ge 0$ and $\tau = 0$ is impossible, the three classes are pairwise disjoint, and $L$ is never elliptic-hyperbolic.
+\end{lemma}
+
+\begin{proof}
+When $\Delta \ge 0$, we have $\tau^2 \ge 4q > 0$ so $\tau \ne 0$, and the real roots $r_{\pm} = (\tau \pm \sqrt{\Delta}) / 2$ of $S^2 - \tau S + q$ satisfy $r_+ r_- = q > 0$ and $r_+ + r_- = \tau$: for $\tau < 0$, $a = \sqrt{-r_+}$ and $b = \sqrt{-r_-}$ satisfy $0 < a \le b$ and $\chi_L(T) = (T^2 + a^2)(T^2 + b^2)$; for $\tau > 0$, $a = \sqrt{r_-}$ and $b = \sqrt{r_+}$ satisfy $0 < a \le b$ and $\chi_L(T) = (T^2 - a^2)(T^2 - b^2)$. When $\Delta < 0$, we have $|\tau| < 2\sqrt{q}$, and $\alpha = \frac{1}{2}\sqrt{2\sqrt{q} + \tau} > 0$, $\beta = \frac{1}{2}\sqrt{2\sqrt{q} - \tau} > 0$ give $2(\alpha^2 - \beta^2) = \tau$, $(\alpha^2 + \beta^2)^2 = q$, and $\chi_L(T) = ((T - \alpha)^2 + \beta^2)((T + \alpha)^2 + \beta^2)$. Comparing $T^2$ and $T^0$ coefficients separates the three regimes ($\Delta \ge 0, \tau < 0$; $\Delta \ge 0, \tau > 0$; $\Delta < 0$) and excludes $(T^2 + a^2)(T^2 - b^2)$, whose constant term $-a^2 b^2 < 0$ contradicts $q > 0$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Constant symplectic forms on $M_2(\R)$ realizing all three admissible Williamson regimes of $H = \det$, plus the indefinite example of~\cite{Tag18}.}\label{tab:williamson}
+\footnotesize
+\begin{tabular}{@{}llrrrlp{4.3cm}@{}}
+\toprule
+Form (nonzero $W_{ij}$, $i < j$) & Class & $\Pf$ & $\tau$ & $\Delta$ & $\chi_L(T)$ & Quadratic integral $F(X)$ \\
+\midrule
+$\omega_{\mathrm{ee}} = \omega_1$ ($W_{01} = W_{23} = 1$) & ell.-ell. & $1$ & $-2$ & $0$ & $(T^2 + 1)^2$ & $\tfrac{1}{2}(x_{00}^2 + x_{01}^2 + x_{10}^2 + x_{11}^2)$ \\
+$\omega_{\mathrm{hh}}$ ($W_{03} = W_{12} = 1$) & hyp.-hyp. & $1$ & $2$ & $0$ & $(T^2 - 1)^2$ & $x_{00} x_{11} + x_{01} x_{10}$ \\
+$\omega_{\mathrm{ff}}$ ($W_{01,03,12,23} = 1$) & foc.-foc. & $2$ & $0$ & $-1$ & $T^4 + 1 / 4$ & $-\tfrac{1}{2}(x_{00} x_{01} + x_{10} x_{11})$ \\
+$\omega_{\diag(1,-1), J_2}$ ($W_{01} = -W_{23} = 1$) & hyp.-hyp. & $-1$ & $2$ & $0$ & $(T^2 - 1)^2$ & $\tfrac{1}{2}(x_{00}^2 + x_{01}^2 - x_{10}^2 - x_{11}^2)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:m2}]
+By Lemmas~\ref{lem:genm2} and~\ref{lem:williamson}, it remains to construct a homogeneous quadratic integral $F$ and realize the three classes. Any $B_{\det}$-symmetric operator $T \in \End_{\R}(M_2(\R))$ commuting with $L$ defines $F_T(X) = \frac{1}{2} B_{\det}(X, T X)$ with $d(F_T)_X(V) = B_{\det}(T X, V) = \omega(L T X, V)$, $X_{F_T}(X) = L T X$, and
+\begin{equation}\label{eq:ftcomm}
+\{\det, F_T\}_{\omega}(X) = \omega(L X, L T X) = B_{\det}(X, L T X) = -B_{\det}(L X, T X) = -B_{\det}(X, L T X),
+\end{equation}
+so $\{\det, F_T\}_{\omega} = 0$. Whenever $T$ is non-scalar, some $X_0$ has $X_0$ and $T X_0$ linearly independent, so a $2 \times 2$ coordinate minor $P(X) = X_i (T X)_j - X_j (T X)_i$ obeys $P(X_0) \ne 0$, giving open-dense independence of $d(\det)$ and $d(F_T)$. If $L^2$ is non-scalar, take $T = L^2$, which is $B_{\det}$-symmetric by~\eqref{eq:lskew} (for $\omega_{\mathrm{ff}}$ in Table~\ref{tab:williamson}, $F_{L^2}(X) = -\frac{1}{2}(x_{00} x_{01} + x_{10} x_{11})$). If $L^2 = \lambda I$, then $\lambda \ne 0$ since $\det(L) > 0$; put $a = \sqrt{|\lambda|} > 0$:
+\begin{itemize}[leftmargin=2em]
+\item When $L^2 = -a^2 I$, take $v_1 = e_0 + e_3$ ($B_{\det}(v_1, v_1) = 2$) and $v_2 = a^{-1} L v_1$; by~\eqref{eq:lskew}, $B_{\det}(v_1, v_2) = 0$ and $B_{\det}(v_2, v_2) = B_{\det}(v_1, v_1) = 2$, so $U = \spn_{\R}\{v_1, v_2\}$ is $L$-invariant and $B_{\det}$-nondegenerate, giving $M_2(\R) = U \oplus U^{\perp}$ with $\dim U = \dim U^{\perp} = 2$, and the reflection $T = +I_U \oplus (-I_{U^{\perp}})$ is non-scalar, $B_{\det}$-symmetric, and commutes with $L$.
+\item When $L^2 = a^2 I$, the projections $\frac{1}{2}(I \pm a^{-1} L)$ split $M_2(\R) = E_+ \oplus E_-$ into $B_{\det}$-isotropic $\pm a$ eigenspaces of dimension $2$ (by~\eqref{eq:lskew} and~\eqref{eq:isotropic}, as $L \ne \pm a I$). Pick $0 \ne v_1 \in E_+$ and $w_1 \in E_-$ with $B_{\det}(v_1, w_1) = 1$; then $U = \spn_{\R}\{v_1, w_1\}$ is $L$-invariant and $B_{\det}$-nondegenerate, so $T = +I_U \oplus (-I_{U^{\perp}})$ again works.
+\end{itemize}
+Finally, $\omega_{\mathrm{ee}}, \omega_{\mathrm{hh}}, \omega_{\mathrm{ff}}$ in Table~\ref{tab:williamson} have $\det(L) = 1, 1, 1 / 4$ and characteristic polynomials $(T^2 + 1)^2$ ($a = b = 1$), $(T^2 - 1)^2$ ($a = b = 1$), and $T^4 + \frac{1}{4} = ((T - \frac{1}{2})^2 + \frac{1}{4})((T + \frac{1}{2})^2 + \frac{1}{4})$ ($\alpha = \beta = \frac{1}{2}$), realizing all three regimes.
+\end{proof}
+
+\section{Global Exact Non-Integrable Symplectic Structures for All \texorpdfstring{$n \ge 1$}{n >= 1}}\label{sec:nonint}
+
+\subsection{Generating-function fast-approximation planar Hamiltonian}\label{subsec:ak}
+
+Write $|z|^2 = u^2 + v^2$ for $z = (u, v) \in \R^2$, $\omega_0((u_1, v_1), (u_2, v_2)) = u_1 v_2 - u_2 v_1$ for $du \wedge dv$, and $R_{\varphi}(u, v) = (u \cos \varphi - v \sin \varphi, u \sin \varphi + v \cos \varphi)$ for rotation by $\varphi \in \R$. Define the open annulus
+\begin{equation}\label{eq:annulus}
+\cA = \bigl\{z \in \R^2 : \tfrac{1}{16} < |z|^2 < \tfrac{4}{25}\bigr\},
+\end{equation}
+strictly nested inside the cutoff disk $\{|z|^2 < \frac{9}{16}\}$ and the trapping disk $\cD = \{|z|^2 < \frac{3}{5}\}$. A \emph{planar symplectomorphism} is a $C^{\infty}$ diffeomorphism $h : \R^2 \to \R^2$ with $\det Dh(z) = 1$ everywhere. From a standard smooth transition $\sigma_{a, b} : \R \to [0, 1]$ ($a < b$, equal to $0$ on $(-\infty, a]$ and $1$ on $[b, \infty)$), form smooth plateaus $\beta_{a_1, b_1, b_2, a_2}(x) = \sigma_{a_1, b_1}(x)(1 - \sigma_{b_2, a_2}(x))$, equal to $1$ on $[b_1, b_2]$ and $0$ outside $(a_1, a_2)$.
+
+Two explicit ODE-free families drive the inductive step: (i)~radial twists $T_{\sigma}(z) = R_{\sigma(|z|^2)}(z)$ ($\sigma \in C^{\infty}(\R)$), with inverse $T_{-\sigma}$, preserving $|z|^2$, commuting with every $R_{\varphi}$, and fixing points where $\sigma(|z|^2) = 0$; and (ii)~for $q \ge 1$ and a plateau $\beta(I)$ supported in $(\frac{1}{32}, \frac{2}{25})$ with $\beta = 1$ on $[b_1, b_2]$, the Type-2 polar generating function $S_{\varepsilon}(I, \varphi) = I \varphi + (\varepsilon / q) \beta(I) \cos(q \varphi)$ (for $|\varepsilon|\,\sup |\beta'| \le \frac{1}{2}$ and $|\varepsilon|$ below half the plateau margin), inducing
+\begin{equation}\label{eq:type2}
+I' = I - \varepsilon \beta(I) \sin(q \varphi), \qquad \varphi' = \varphi + \frac{\varepsilon}{q} \beta'(I) \cos(q \varphi),
+\end{equation}
+via the smooth $R_{2\pi/q}$-invariant harmonic $((u + i v) / |z|)^q = (\cos(q\varphi), \sin(q\varphi))$ on $\R^2 \setminus \{0\}$. For fixed $\varphi$, $I \mapsto I - \varepsilon \beta(I) \sin(q \varphi)$ has derivative at least $\frac{1}{2}$, so~\eqref{eq:type2} defines a global $C^{\infty}$ symplectomorphism $g_{\varepsilon} : \R^2 \to \R^2$ (with $C^{\infty}$ inverse by the inverse function theorem) equal to $\id$ outside $\cA$, commuting with $R_{2\pi/q}$, fixing $(\sqrt{2 I}, 0)$ for $I \in [b_1, b_2]$, and shifting action by $I' = I - \varepsilon$ at fixed angle along $\varphi = \pi / (2q)$ on $[b_1, b_2]$.
+
+\begin{lemma}[Exact $q$-equivariant annular alignment]\label{lem:align}
+For $q \ge 1$ and $w_1, w_2 \in \cA$ with $|w_1|^2 \ne |w_2|^2$, there exists a planar symplectomorphism $h$ equal to $\id$ outside $\cA$, commuting with $R_{2\pi/q}$, and satisfying $h(w_1) = R_{\pi/(2q)}(h(w_2))$.
+\end{lemma}
+
+\begin{proof}
+Set $I_j = |w_j|^2 / 2 \in (\frac{1}{32}, \frac{2}{25})$ and select $\frac{1}{32} < a_1 < b_1 < \min(I_1, I_2) < \max(I_1, I_2) < b_2 < a_2 < \frac{2}{25}$. Using two disjointly supported plateaus around $|w_1|^2 \ne |w_2|^2$, choose a radial twist $T_{\sigma}$ (equal to $\id$ outside $\cA$) sending $w_1$ to $R_{\pi/(2q)}(\sqrt{2 I_1}, 0)$ and $w_2$ to $(\sqrt{2 I_2}, 0)$. Taking $N \ge 1$ large enough that $\varepsilon = (I_1 - I_2) / N$ satisfies the threshold of~\eqref{eq:type2}, the composition $h = g_{\varepsilon}^N \circ T_{\sigma}$ equals $\id$ outside $\cA$, commutes with $R_{2\pi/q}$, fixes $(\sqrt{2 I_2}, 0)$ under $g_{\varepsilon}^N$, and maps $w_1$ to $R_{\pi/(2q)}(\sqrt{2 I_2}, 0) = R_{\pi/(2q)}(h(w_2))$.
+\end{proof}
+
+\begin{proposition}[Periodic annular transitive planar Hamiltonian]\label{prop:ak}
+There exist a $C^{\infty}$ function $G : \R \times \R^2 \to \R$ and a map $\Phi : \R \times \R^2 \to \R^2$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $G(\theta + 2\pi, z) = G(\theta, z)$ everywhere, $G(\theta, z) = 0$ when $|z|^2 \ge \frac{9}{16}$, $|G(\theta, z)| \le \frac{1}{64}$ everywhere, and $G(\theta, z) = 0$ with $\Phi_{\theta}(z) = z$ when $|\theta| \le \pi / 3$;
+\item for all $z \in \R^2$ and $\theta \in [0, 2\pi]$, $\Phi_0(z) = z$, $|z|^2 < \frac{3}{5}$ implies $|\Phi_{\theta}(z)|^2 < \frac{3}{5}$, and $\frac{d}{ds}\Phi_s(z)|_{s=\theta} = (-\partial_v G(\theta, \Phi_{\theta}(z)),\, \partial_u G(\theta, \Phi_{\theta}(z)))$;
+\item every continuous $F : \cD \to \R$ on $\cD = \{|z|^2 < \frac{3}{5}\}$ satisfying $F(\Phi_{2\pi}(z)) = F(z)$ for all $z \in \cD$ is constant on $\cA$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Fix a $2\pi$-periodic $C^{\infty}$ pulse $\tau(\theta) \ge 0$ supported in $[\frac{2\pi}{5}, \frac{8\pi}{5}] + 2\pi\Z$ with $\int_0^{2\pi} \tau(s)\,ds = 1$, set $T(\theta) = \int_0^{\theta} \tau(s)\,ds$, and fix $\rho(s) = 1 - \sigma_{1/2, 9/16}(s)$. The autonomous Hamiltonian $K_{\alpha}(z) = \frac{\alpha}{2} \int_{|z|^2}^1 \rho(s)\,ds$ vanishes for $|z|^2 \ge \frac{9}{16}$ and generates $\psi_{\alpha}(z) = R_{\alpha \rho(|z|^2)}(z)$. For any planar symplectomorphism $H$ equal to $\id$ outside $\cA$, composing the flow $\Phi^{(0)}_{\theta}$ of $G_0$ with $H \circ \psi_{T(\theta)\varepsilon} \circ H^{-1}$ produces the exact global flow
+\begin{equation}\label{eq:compflow}
+\Phi^{(1)}_{\theta}(z) = \bigl(H \circ \psi_{T(\theta)\varepsilon} \circ H^{-1}\bigr)\bigl(\Phi^{(0)}_{\theta}(z)\bigr)
+\end{equation}
+of the $2\pi$-periodic $C^{\infty}$ Hamiltonian
+\begin{equation}\label{eq:compham}
+G_1(\theta, z) = G_0(\theta, z) + \varepsilon \tau(\theta)\, K_1\bigl(H^{-1}(z)\bigr),
+\end{equation}
+with return map $\Phi^{(1)}_{2\pi} = H \circ R_{\varepsilon} \circ H^{-1} \circ \Phi^{(0)}_{2\pi}$ on $\{|z|^2 \le \frac{1}{2}\}$, and arbitrarily small $C^M$ norm of $G_1 - G_0$ and $C^0$ norm of $\Phi^{(1)} - \Phi^{(0)}$ as $\varepsilon \to 0$.
+
+Enumerate all pairs of open rational balls $(B(c_1^{(k)}, r_k), B(c_2^{(k)}, r_k))$ contained in $\cA$, and construct inductively $(H_k, p_k / q_k, G_k, \Phi^{(k)}, z_k, m_k)$ with $\gcd(p_k, q_k) = 1$, $H_k = \id$ outside $\cA$, and $\Phi^{(k)}_{2\pi} = H_k \circ R_{2\pi p_k / q_k} \circ H_k^{-1}$ on $\{|z|^2 \le \frac{1}{2}\}$, starting from $(\id, 0 / 1, 0, \id)$. At step $k$, put $w_2 = H_k^{-1}(c_2^{(k)}) \in \cA$, pick $w_1 \in \cA$ with $z_k = H_k(w_1) \in B(c_1^{(k)}, r_k)$ and $|w_1|^2 \ne |w_2|^2$, apply Lemma~\ref{lem:align} with $q = q_k$ to obtain $h_k$, and set $H_{k+1} = H_k \circ h_k^{-1}$. Since $h_k$ commutes with $R_{2\pi / q_k}$, we retain $\Phi^{(k)}_{2\pi} = H_{k+1} \circ R_{2\pi p_k / q_k} \circ H_{k+1}^{-1}$ on $\{|z|^2 \le \frac{1}{2}\}$. Apply~\eqref{eq:compflow}--\eqref{eq:compham} with $H = H_{k+1}$ and $\varepsilon_k = 2\pi / (4 N_k q_k^2)$ ($q_{k+1} = 4 N_k q_k^2$, $p_{k+1} = 4 N_k q_k p_k + 1$, coprime) for $N_k \ge 1$ large enough that $\|D^m(G_{k+1} - G_k)(x)\| \le 2^{-(k + 10)}$ for all $m \le k + 1$, $|\Phi^{(k+1)}_{\theta}(z) - \Phi^{(k)}_{\theta}(z)| \le 2^{-(k + 10)}$ on $[0, 2\pi] \times \R^2$, and $\dist((\Phi^{(k+1)}_{2\pi})^{m_j}(z_j), (\Phi^{(k)}_{2\pi})^{m_j}(z_j)) \le 2^{-(k + 3)} r_j$ for all $j < k$. Choosing $m_k \in \N$ with $m_k p_{k+1} \equiv (4 q_k - 1) N_k q_k \pmod{q_{k+1}}$ yields $2\pi m_k p_{k+1} / q_{k+1} \equiv -\pi / (2 q_k) \pmod{2\pi}$ and hence $(\Phi^{(k+1)}_{2\pi})^{m_k}(z_k) = H_{k+1}(R_{-\pi/(2 q_k)}(h_k(w_1))) = H_{k+1}(h_k(w_2)) = c_2^{(k)}$.
+
+The Cauchy sums give a $C^{\infty}$ limit $G$ (with $|G| \le 2^{-9} < \frac{1}{64}$) and a uniform limit $\Phi$ satisfying~(1), trapping $\cD$ (since $(3 / 4 + 2^{-9})^2 < 3 / 5$), and solving Hamilton's equation in~(2) via the integral equation and the fundamental theorem of calculus. Moreover, $(\Phi_{2\pi})^{m_k}(z_k) \in B(c_2^{(k)}, r_k)$ since $\sum_{\ell = k+1}^{\infty} 2^{-(\ell + 3)} r_k = 2^{-(k + 3)} r_k < r_k$, so any $\Phi_{2\pi}$-invariant continuous $F$ on $\cD$ satisfies $F(z_k) = F((\Phi_{2\pi})^{m_k}(z_k))$ for every $k$ and is therefore constant on $\cA$.
+\end{proof}
+
+\subsection{Global branch-free Darboux embedding on \texorpdfstring{$M_2(\R)$}{M2(R)} with compact support}\label{subsec:darboux}
+
+On $M_2(\R)$, define the orthogonal coordinates
+\begin{equation}\label{eq:apbm}
+a_{\pm}(X) = \frac{X_{00} \pm X_{11}}{\sqrt{2}}, \qquad b_{\pm}(X) = \frac{X_{10} \mp X_{01}}{\sqrt{2}},
+\end{equation}
+so $\det X = \frac{1}{2}(a_+^2 + b_+^2 - a_-^2 - b_-^2)$ and $\omega_1 = -da_+ \wedge db_+ + da_- \wedge db_-$. On $\GL_2^+(\R) = \{\det X > 0\}$, we have $r_+(X)^2 = a_+(X)^2 + b_+(X)^2 = 2\det X + a_-(X)^2 + b_-(X)^2 > 0$. Define $\Psi : (0, \infty) \times \R \times \R^2 \to \GL_2^+(\R)$ by setting $r = \sqrt{2c + |z|^2}$, $a_+ = r \cos \theta$, $b_+ = r \sin \theta$, $(w_1, w_2) = R_{\theta}(z)$, and
+\begin{equation}\label{eq:psi}
+\Psi(c, \theta, z) = \frac{1}{\sqrt{2}} \begin{pmatrix} a_+ + w_1 & w_2 - b_+ \\ b_+ + w_2 & a_+ - w_1 \end{pmatrix}.
+\end{equation}
+Then $\det \Psi(c, \theta, z) = c$, $\Psi(c, \theta + 2\pi, z) = \Psi(c, \theta, z)$, $\Psi$ surjects onto $\GL_2^+(\R)$ with smooth branch-free transverse inverse $Z(X) = r_+(X)^{-1}(a_+ a_- + b_+ b_-,\, a_+ b_- - b_+ a_-)$ ($|Z(X)|^2 = a_-^2 + b_-^2$), and
+\begin{equation}\label{eq:darboux}
+\Psi^* \omega_1 = -dc \wedge d\theta + du \wedge dv, \qquad \Psi^* \eta_{\theta} = d\theta,
+\end{equation}
+where $\eta_{\theta}(X)(U) = r_+(X)^{-2}(a_+(X)\, db_+(U) - b_+(X)\, da_+(U))$ is closed on $\GL_2^+(\R)$.
+
+\begin{proposition}[Compactly supported exact non-integrable structure on $M_2(\R)$]\label{prop:m2nonint}
+There exist a smooth exact symplectic form $\omega_2 = d\alpha_2$ on $M_2(\R)$, a compact set $K_1 \subset \GL_2^+(\R)$, and open sets $\emptyset \ne \cV_1 \subseteq \cU_1 \subseteq \GL_2^+(\R)$ such that $\omega_2(X) = \omega_1(X)$ for all $X \notin K_1$ and every $f \in C^1(M_2(\R))$ with $\{\det, f\}_{\omega_2} = 0$ on $\cU_1$ satisfies $df_X \in \R \cdot d(\det)_X$ for all $X \in \cV_1$.
+\end{proposition}
+
+\begin{proof}
+Take $(G, \Phi)$ from Proposition~\ref{prop:ak}, set $M_{\mathrm{st}} = \sup_{t \in [0, 1]} |\sigma_{0, 1}'(t)|$ and $W = M_{\mathrm{st}} + 1 \ge 1$, and define $\chi(c) = \beta_{1,\, 1 + W,\, 3 + W,\, 3 + 2W}(c)$, so $|\chi'(c)| \le M_{\mathrm{st}} / W < 1$ and $|\chi'(c) G(\theta, z)| \le \frac{1}{64}$ everywhere. Define $h : M_2(\R) \to \R$ by $h(X) = \chi(\det X)\, G(\arg(a_+(X) + i b_+(X)), Z(X))$ for $\det X > 0$ and $0$ otherwise; $2\pi$-periodicity of $G$ renders $h$ smooth across the negative real slit of $\arg$, and vanishing of $\chi$ on $(-\infty, 1]$ renders $h \in C^{\infty}(M_2(\R))$. Set $\alpha_2(X)(U) = \frac{1}{2}\omega_1(X, U) - h(X)\,\eta_{\theta}(X)(U)$ (agreeing with $\frac{1}{2}\omega_1(X, U)$ when $\det X \le 1$) and $\omega_2 = d\alpha_2$, which equals $\omega_1 - dh \wedge \eta_{\theta}$ on $\{\det X > \frac{1}{2}\}$. The set
+\begin{equation}\label{eq:k1}
+K_1 = \bigl\{X \in M_2(\R) : 1 \le \det X \le 3 + 2W,\ a_-(X)^2 + b_-(X)^2 \le \tfrac{9}{16}\bigr\}
+\end{equation}
+is compact in $\GL_2^+(\R)$ (as $\|X\|_F^2 = 2\det X + 2(a_-^2 + b_-^2) \le 6 + 4W + \frac{9}{8}$), and $\omega_2(X) = \omega_1(X)$ for all $X \notin K_1$. On $\{c > \frac{1}{2}\}$, equation~\eqref{eq:darboux} gives
+\begin{equation}\label{eq:pbomega2}
+\Psi^* \omega_2 = -\bigl(1 + \chi'(c) G(\theta, z)\bigr)\,dc \wedge d\theta - \chi(c)\bigl(\partial_u G\,du + \partial_v G\,dv\bigr) \wedge d\theta + du \wedge dv.
+\end{equation}
+Because $1 + \chi'(c) G(\theta, z) \ge \frac{63}{64} > 0$, the form~\eqref{eq:pbomega2} is nondegenerate on $\{c > \frac{1}{2}\}$, so $D\Psi(c, \theta, z)$ is a linear isomorphism and $\omega_2$ is nondegenerate on $\{\det X > \frac{1}{2}\}$ (and equals $\omega_1$ on $\{\det X \le \frac{1}{2}\}$), making $\omega_2$ a global smooth exact symplectic structure on $M_2(\R)$.
+
+Define $\cU_1 = \{X : 1 + W < \det X < 3 + W,\ a_-(X)^2 + b_-(X)^2 < \frac{3}{5}\}$ (where $\chi(\det X) = 1$ and $\chi'(\det X) = 0$) and its nonempty open subset
+\begin{equation}\label{eq:v1}
+\cV_1 = \bigl\{X \in \cU_1 : \tfrac{1}{16} < a_-(X)^2 + b_-(X)^2 < \tfrac{4}{25},\ a_+(X) > \tfrac{1}{2} r_+(X)\bigr\},
+\end{equation}
+containing $\Psi(2 + W, 0, (\frac{3}{10}, 0))$. For $c \in (1 + W, 3 + W)$ and $z \in \cD$, substituting $\dot{c} = 0$, $\dot{\theta} = 1$, and $(\dot{u}, \dot{v}) = (-\partial_v G, \partial_u G)$ into~\eqref{eq:pbomega2} shows that $\gamma_{c, z}(\theta) = \Psi(c, \theta, \Phi_{\theta}(z))$ ($\theta \in [0, 2\pi]$) remains in $\cU_1$ and satisfies $\iota_{\gamma'_{c,z}(\theta)} \omega_2 = d(\det)$. Any $f \in C^1(M_2(\R))$ with $\{\det, f\}_{\omega_2} = 0$ on $\cU_1$ therefore obeys $\frac{d}{d\theta} f(\gamma_{c, z}(\theta)) = df(X_{\det}) = -\{\det, f\}_{\omega_2} = 0$ on $[0, 2\pi]$. At $\theta = 2\pi$, $F_c(z) = f(\Psi(c, 0, z))$ satisfies $F_c(\Phi_{2\pi}(z)) = F_c(z)$ on $\cD$, hence is constant on $\cA$ by Proposition~\ref{prop:ak}(3). For $|\theta| < \pi / 3$, Proposition~\ref{prop:ak}(1) gives $\Phi_{\theta}(z) = z$, so $f(\Psi(c, \theta, z)) = F_c(z)$ depends solely on $c$ on $(1 + W, 3 + W) \times (-\pi / 3, \pi / 3) \times \cA$. Differentiating in $(\theta, u, v)$ and using bijectivity of $D\Psi$ yields $df_X \in \R \cdot d(\det)_X$ for every $X \in \cV_1$.
+\end{proof}
+
+\subsection{Global rescaled Schur-complement lift and \texorpdfstring{$C^1$}{C1} rank collapse}\label{subsec:schur}
+
+\begin{proof}[Proof of Theorems~\ref{thm:nonint} and~\ref{thm:main}]
+The bound~\eqref{eq:rankcollapse} excludes $C^1$ (hence $C^{\infty}$) complete integrability, because any $2n^2$ commuting $C^1$ integrals with dense linear-independence locus meet $\cV$ at a point of differential rank $2n^2$. For $n = 1$, Proposition~\ref{prop:m2nonint} gives $\dim_{\R} \spn\{df_1(X), \ldots, df_k(X)\} \le 1 = 2 \cdot 1^2 - 1$ on $\cV_1$ together with compact support $K_1 \subset \GL_2^+(\R)$.
+
+Now let $n = m + 1 \ge 2$ and write $X \in M_{2(m+1)}(\R)$ in block form
+\begin{equation}\label{eq:blocks}
+X = \begin{pmatrix} Y & B \\ C & Z \end{pmatrix}, \qquad Y \in M_2(\R),\ B \in M_{2, 2m}(\R),\ C \in M_{2m, 2}(\R),\ Z \in M_{2m}(\R).
+\end{equation}
+Pick $\delta > 0$ so that $\|Z - I_{2m}\|_F^2 < \delta^2$ implies $\det Z > \frac{1}{2}$, put $\rho_Z(Z) = 1 - \sigma_{(\delta/3)^2, (2\delta/3)^2}(\|Z - I_{2m}\|_F^2)$, and define smooth global maps $a_Z(Z) = 1 - \rho_Z(Z) + \rho_Z(Z)\sqrt{\det Z} > \frac{1}{2}$ (equal to $1$ for $\|Z - I_{2m}\|_F^2 \ge \delta^2$) and $b_Z(B, C, Z) = \rho_Z(Z)\sqrt{\det Z}\, B Z^{-1} C$ (equal to $0$ for $\|Z - I_{2m}\|_F^2 \ge \delta^2$). Then
+\begin{equation}\label{eq:sigma}
+\Sigma\begin{pmatrix} Y & B \\ C & Z \end{pmatrix} = \begin{pmatrix} a_Z(Z) Y - b_Z(B, C, Z) & B \\ C & Z \end{pmatrix}
+\end{equation}
+is a global $C^{\infty}$ diffeomorphism of $M_{2(m+1)}(\R)$ with inverse $(Y', B, C, Z) \mapsto (a_Z(Z)^{-1}(Y' + b_Z(B, C, Z)), B, C, Z)$, and whenever $\|Z - I_{2m}\|_F^2 < (\delta / 3)^2$ (so $\rho_Z(Z) = 1$), the $2 \times 2$ block $Y' = \sqrt{\det Z}\,(Y - B Z^{-1} C)$ obeys the Schur identity
+\begin{equation}\label{eq:schurdet}
+\det\bigl(\pr_Y(\Sigma(X))\bigr) = (\det Z)\det(Y - B Z^{-1} C) = \det X.
+\end{equation}
+
+Equip the target with the product exact symplectic form
+\begin{equation}\label{eq:prodform}
+\omega_{\mathrm{prod}}(X')(U', V') = \omega_2^{(1)}(Y')(U'_Y, V'_Y) + \omega_{\mathrm{fib}}(U', V'),
+\end{equation}
+where $(\omega_2^{(1)}, \alpha_2^{(1)}, K_1, \cU_1, \cV_1)$ is from Proposition~\ref{prop:m2nonint} and $\omega_{\mathrm{fib}}(U', V') = \tr(U'_B V'_C) - \tr(V'_B U'_C) + \omega_1^{(m)}(U'_Z, V'_Z)$ is constant symplectic on the fiber $\cW = \{U' : U'_Y = 0\}$ of dimension $4(m^2 + 2m)$, and pull back $\omega_2 = \Sigma^* \omega_{\mathrm{prod}} = d(\Sigma^* \alpha_{\mathrm{prod}})$ globally onto $M_{2(m+1)}(\R)$. Set
+\begin{equation}\label{eq:uvlift}
+\begin{aligned}
+\cU &= \Sigma^{-1}\bigl\{X' : Y' \in \cU_1,\ \|Z' - I_{2m}\|_F^2 < (\delta / 3)^2\bigr\}, \\
+\cV &= \Sigma^{-1}\bigl\{X' : Y' \in \cV_1,\ \|Z' - I_{2m}\|_F^2 < (\delta / 3)^2\bigr\},
+\end{aligned}
+\end{equation}
+so $\emptyset \ne \cV \subseteq \cU \subseteq \GL_{2n}^+(\R)$ by~\eqref{eq:schurdet}. Given $f_1, \ldots, f_k \in C^1(M_{2n}(\R))$ with $\{\det, f_i\}_{\omega_2} = \{f_i, f_j\}_{\omega_2} = 0$ on $\cU$ and $X \in \cV$ with $X' = \Sigma(X) = (Y', B', C', Z')$, put $g_i = f_i \circ \Sigma^{-1}$ and $h_i(Y) = g_i(Y, B', C', Z')$. By~\eqref{eq:schurdet} and~\eqref{eq:prodform}, $\{\det, h_i\}_{\omega_2^{(1)}} = 0$ on $\cU_1$, so Proposition~\ref{prop:m2nonint} gives $\mu_i \in \R$ with $(dh_i)_{Y'} = \mu_i\, d(\det)_{Y'}$. The $\omega_{\mathrm{prod}}(X')$-Hamiltonian vector of $g_i$ at $X'$ splits as $V_i = (\mu_i V_{\det}, W_i)$ with $W_i \in \cW$, and mutual commutation gives
+\begin{equation}\label{eq:fibiso}
+0 = \omega_{\mathrm{prod}}(X')(V_i, V_j) = \mu_i \mu_j\,\omega_2^{(1)}(Y')(V_{\det}, V_{\det}) + \omega_{\mathrm{fib}}(W_i, W_j) = \omega_{\mathrm{fib}}(W_i, W_j).
+\end{equation}
+Thus $\spn_{\R}\{W_1, \ldots, W_k\}$ is $\omega_{\mathrm{fib}}$-isotropic in $\cW$, hence of dimension at most $2(m^2 + 2m)$ by~\eqref{eq:isotropic}, and therefore
+\begin{equation}\label{eq:dimfinal}
+\dim_{\R} \spn_{\R}\{df_1(X), \ldots, df_k(X)\} = \dim_{\R} \spn_{\R}\{V_1, \ldots, V_k\} \le 1 + 2(m^2 + 2m) = 2n^2 - 1,
+\end{equation}
+proving Theorem~\ref{thm:nonint}. Combining Theorems~\ref{thm:canon} and~\ref{thm:nonint} proves Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Formal Verification in Lean 4}\label{sec:lean}
+
+Every definition, lemma, and theorem in Sections~\ref{sec:intro}--\ref{sec:nonint} is formally verified in the single 7,382-line Lean~4 module \texttt{Mathoverflow306032.lean} (namespace \leandecl{Mathoverflow306032}) over Mathlib with zero \texttt{sorry}, zero custom axioms, zero computational reflection, and zero heartbeat overrides, depending only on the standard Lean kernel axioms \leandecl{propext}, \leandecl{Classical.choice}, and \leandecl{Quot.sound}. All six exported theorem signatures are independently verified against pure-Mathlib target declarations in \texttt{Challenge.lean} via the Lean \texttt{comparator} tool. Table~\ref{tab:defs} lists all twenty-two public definitions and abbreviations in source order, and Table~\ref{tab:thms} lists the six exported theorems corresponding to Theorems~\ref{thm:canon}--\ref{thm:main}.
+
+\begin{table}[ht]
+\centering
+\caption{Public definitions and abbreviations in \texttt{Mathoverflow306032.lean}.}\label{tab:defs}
+\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+Lean declaration & Mathematical meaning & Line \\
+\midrule
+\leandecl{MatrixSpace} & Real matrix space $M_{2n}(\R)$ & \texttt{\#L38} \\
+\leandecl{TwoForm} & Differential $2$-forms on $M_{2n}(\R)$ & \texttt{\#L43} \\
+\leandecl{OneForm} & Differential $1$-forms on $M_{2n}(\R)$ & \texttt{\#L48} \\
+\leandecl{IsSymplecticStructure} & Smooth alternating nondegenerate closed $2$-form & \texttt{\#L53} \\
+\leandecl{IsExactTwoForm} & Global exactness $\omega = d\alpha$ for smooth $\alpha$ & \texttt{\#L63} \\
+\leandecl{IsConstantTwoForm} & Basepoint-independent $2$-form & \texttt{\#L71} \\
+\leandecl{PoissonCommute} & Global Poisson involution $\{f, g\}_{\omega} = 0$ & \texttt{\#L75} \\
+\leandecl{PoissonCommuteOn} & Local Poisson involution on a subset $\cU$ & \texttt{\#L82} \\
+\leandecl{IsCompletelyIntegrable} & Smooth Liouville complete integrability ($2n^2$ integrals) & \texttt{\#L92} \\
+\leandecl{IsPolynomialFunction} & Multivariate polynomial in the $4n^2$ matrix entries & \texttt{\#L100} \\
+\leandecl{IsPolynomiallyIntegrable} & Liouville integrability by $2n^2$ polynomial integrals & \texttt{\#L106} \\
+\leandecl{IsC1CompletelyIntegrable} & $C^1$ Liouville complete integrability & \texttt{\#L117} \\
+\leandecl{stdSympJ} & Standard block-diagonal symplectic matrix $J_{2n}$ & \texttt{\#L126} \\
+\leandecl{factorizedTwoForm} & Constant form $\omega_{B,\Omega}(U, V) = \tr(B U \Omega V^{\tp})$ & \texttt{\#L133} \\
+\leandecl{canonicalSympForm} & Canonical dual-pair form $\omega_1 = \omega_{I_{2n}, J_{2n}}$ & \texttt{\#L161} \\
+\leandecl{IsHamiltonianTrajectory} & Global Hamiltonian trajectory $\iota_{\gamma'} \omega = dH$ & \texttt{\#L166} \\
+\leandecl{pfaffian2} & Pfaffian $\Pf(\omega)$ on $M_2(\R)$ & \texttt{\#L173} \\
+\leandecl{IsLinearHamiltonianGen} & Linear Hamiltonian generator $\omega(L X, V) = dH_X(V)$ & \texttt{\#L181} \\
+\leandecl{IsEllipticElliptic} & Elliptic-elliptic spectral class on $M_2(\R)$ & \texttt{\#L187} \\
+\leandecl{IsHyperbolicHyperbolic} & Hyperbolic-hyperbolic spectral class on $M_2(\R)$ & \texttt{\#L194} \\
+\leandecl{IsFocusFocus} & Focus-focus spectral class on $M_2(\R)$ & \texttt{\#L201} \\
+\leandecl{IsEllipticHyperbolic} & Excluded elliptic-hyperbolic class on $M_2(\R)$ & \texttt{\#L208} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Exported theorems in \texttt{Mathoverflow306032.lean}.}\label{tab:thms}
+\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper statement & Lean declaration (\leandecl{Mathoverflow306032.*}) & Line \\
+\midrule
+Theorem~\ref{thm:canon} (canonical dual-pair integrability) & \leandecl{howe_dualPair_polynomial_integrability} & \texttt{\#L3674} \\
+Theorem~\ref{thm:fact} (all-signature factorized forms) & \leandecl{factorized_constant_integrability} & \texttt{\#L3695} \\
+Theorem~\ref{thm:flow} (closed-form determinant flows) & \leandecl{howe_dualPair_exact_flow} & \texttt{\#L3720} \\
+Theorem~\ref{thm:m2} ($M_2(\R)$ constant rigidity, trichotomy) & \leandecl{twoByTwo_constant_rigidity_and_trichotomy} & \texttt{\#L4635} \\
+Theorem~\ref{thm:nonint} (global exact non-integrability) & \leandecl{exists_smooth_nonintegrable_symplectic} & \texttt{\#L7327} \\
+Theorem~\ref{thm:main} (MathOverflow 306032 resolution) & \leandecl{mathoverflow_306032} & \texttt{\#L7368} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{AK70}
+D.~V. Anosov and A.~B. Katok, \emph{New examples in smooth ergodic theory. Ergodic diffeomorphisms}, Trans. Moscow Math. Soc. \textbf{23} (1970), 1--55.
+
+\bibitem{Arn89}
+V.~I. Arnold, \emph{Mathematical Methods of Classical Mechanics}, 2nd ed., Grad. Texts in Math., vol.~60, Springer-Verlag, New York, 1989, \url{https://doi.org/10.1007/978-1-4757-2063-1}.
+
+\bibitem{FK04}
+B.~Fayad and A.~Katok, \emph{Constructions in elliptic dynamics}, Ergodic Theory Dynam. Systems \textbf{24} (2004), no.~5, 1477--1520, \url{https://doi.org/10.1017/S0143385703000798}.
+
+\bibitem{GS83}
+V.~Guillemin and S.~Sternberg, \emph{The Gelfand--Cetlin system and quantization of the complex flag manifolds}, J. Funct. Anal. \textbf{52} (1983), no.~1, 106--128, \url{https://doi.org/10.1016/0022-1236(83)90092-7}.
+
+\bibitem{Har06}
+M.~Harada, \emph{The symplectic geometry of the Gel'fand--Cetlin--Molev basis for representations of $\Sp(2n, \C)$}, J. Symplectic Geom. \textbf{4} (2006), no.~1, 1--41, \url{https://doi.org/10.4310/JSG.2006.v4.n1.a1}.
+
+\bibitem{How89}
+R.~Howe, \emph{Remarks on classical invariant theory}, Trans. Amer. Math. Soc. \textbf{313} (1989), no.~2, 539--570, \url{https://doi.org/10.1090/S0002-9947-1989-0986027-X}.
+
+\bibitem{MM74}
+L.~Markus and K.~R. Meyer, \emph{Generic Hamiltonian Dynamical Systems Are Neither Integrable Nor Ergodic}, Mem. Amer. Math. Soc., no.~144, Amer. Math. Soc., Providence, RI, 1974, \url{https://doi.org/10.1090/memo/0144}.
+
+\bibitem{Mik87}
+I.~V. Mikityuk, \emph{On the integrability of invariant Hamiltonian systems with homogeneous configuration spaces}, Math. USSR-Sb. \textbf{57} (1987), no.~2, 527--546, \url{https://doi.org/10.1070/SM1987v057n02ABEH003084}.
+
+\bibitem{MF78}
+A.~S. Mishchenko and A.~T. Fomenko, \emph{Euler equations on finite-dimensional Lie groups}, Math. USSR-Izv. \textbf{12} (1978), no.~2, 371--389, \url{https://doi.org/10.1070/IM1978v012n02ABEH001859}.
+
+\bibitem{Tag18}
+Ali Taghavi, \emph{Determinant as a Hamiltonian}, MathOverflow question 306032, July 14, 2018 (edited January 5, 2023), \url{https://mathoverflow.net/questions/306032}.
+
+\bibitem{Thi81}
+A.~Thimm, \emph{Integrable geodesic flows on homogeneous spaces}, Ergodic Theory Dynam. Systems \textbf{1} (1981), no.~4, 495--517, \url{https://doi.org/10.1017/S0143385700001401}.
+
+\bibitem{Wil36}
+J.~Williamson, \emph{On the algebraic problem concerning the normal forms of linear dynamical systems}, Amer. J. Math. \textbf{58} (1936), no.~1, 141--163, \url{https://doi.org/10.2307/2371062}.
+
+\end{thebibliography}
+
+\end{document}
